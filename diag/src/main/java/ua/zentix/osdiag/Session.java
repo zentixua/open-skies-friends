@@ -1,0 +1,229 @@
+package ua.zentix.osdiag;
+
+import jdk.jfr.Configuration;
+import jdk.jfr.Recording;
+import net.neoforged.fml.ModList;
+
+import javax.management.ObjectName;
+import java.io.BufferedWriter;
+import java.io.File;
+import java.io.IOException;
+import java.lang.management.ManagementFactory;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.time.Duration;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * One game run: its folder under osdiag/, a JFR ring (bounded by size) dumped at exit, a GC and safepoint log, the
+ * probes' CSV files. At exit, and at the next start for runs that ended without one, a separate Uploader process
+ * gathers the logs once this JVM is gone, zips the folder and uploads it.
+ */
+final class Session {
+    private static final DateTimeFormatter NAME = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss", Locale.ROOT);
+
+    private final Path gameDir;
+    private final Path dir;
+    private final Settings settings;
+    private final Path modJar;
+    private final Map<String, LineWriter> writers = new ConcurrentHashMap<>();
+    private final Set<String> failed = ConcurrentHashMap.newKeySet();
+    private volatile Recording recording;
+
+    private Session(Path gameDir, Path dir, Settings settings, Path modJar) {
+        this.gameDir = gameDir;
+        this.dir = dir;
+        this.settings = settings;
+        this.modJar = modJar;
+    }
+
+    static Session start(Path gameDir, Settings settings, Path modJar, String side) throws IOException {
+        Path base = gameDir.resolve(Uploader.BASE);
+        Files.createDirectories(base);
+        // Runs that ended without the exit hook (crash, killed process) close now, with the files they left
+        List<Path> pending = Uploader.closeUnfinished(gameDir);
+        String name = "session-" + ZonedDateTime.now(ZoneOffset.UTC).format(NAME) + "-" + side;
+        Path dir = base.resolve(name);
+        Files.createDirectories(dir);
+        Session s = new Session(gameDir, dir, settings, modJar);
+        s.writeInfo(side);
+        s.startJfr();
+        s.startGcLog();
+        Runtime.getRuntime().addShutdownHook(new Thread(s::onExit, "osdiag-exit"));
+        if (!pending.isEmpty() || Uploader.hasUnsent(gameDir)) {
+            s.launchUploader(false);
+        }
+        OsDiag.LOG.info("Recording to {}", dir);
+        return s;
+    }
+
+    private void writeInfo(String side) throws IOException {
+        var rt = Runtime.getRuntime();
+        var os = ManagementFactory.getOperatingSystemMXBean();
+        StringBuilder b = new StringBuilder();
+        b.append("start_utc_ms=").append(System.currentTimeMillis()).append('\n');
+        b.append("pid=").append(ProcessHandle.current().pid()).append('\n');
+        b.append("side=").append(side).append('\n');
+        b.append("java=").append(System.getProperty("java.vendor")).append(' ')
+                .append(System.getProperty("java.runtime.version")).append('\n');
+        b.append("os=").append(os.getName()).append(' ').append(os.getVersion()).append(' ').append(os.getArch())
+                .append('\n');
+        b.append("cpus=").append(rt.availableProcessors()).append('\n');
+        b.append("max_heap_mb=").append(rt.maxMemory() >> 20).append('\n');
+        if (os instanceof com.sun.management.OperatingSystemMXBean sun) {
+            b.append("ram_mb=").append(sun.getTotalMemorySize() >> 20).append('\n');
+        }
+        b.append("jvm_args=").append(String.join(" ", ManagementFactory.getRuntimeMXBean().getInputArguments()))
+                .append('\n');
+        b.append("\n[mods]\n");
+        for (var mod : ModList.get().getMods()) {
+            b.append(mod.getModId()).append(' ').append(mod.getVersion()).append('\n');
+        }
+        Files.writeString(dir.resolve("info.txt"), b.toString(), StandardCharsets.UTF_8);
+    }
+
+    private void startJfr() {
+        try {
+            Recording r = new Recording(Configuration.getConfiguration("default"));
+            r.setName("osdiag");
+            r.setToDisk(true);
+            r.setMaxSize(settings.jfrMaxMb() << 20);
+            r.setDumpOnExit(true);
+            r.setDestination(dir.resolve("recording.jfr"));
+            // Lock and park waits that can stall the render or server thread (default thresholds are 20 ms)
+            r.enable("jdk.JavaMonitorEnter").withThreshold(Duration.ofMillis(10)).withStackTrace();
+            r.enable("jdk.ThreadPark").withThreshold(Duration.ofMillis(10)).withStackTrace();
+            r.start();
+            recording = r;
+        } catch (Throwable t) {
+            fail("jfr", t);
+        }
+    }
+
+    private void startGcLog() {
+        try {
+            // The diagnostic command parser splits on spaces; quotes keep a path like ".../Open Skies/..." whole
+            String file = dir.resolve("gc.log").toAbsolutePath().toString().replace('\\', '/');
+            ManagementFactory.getPlatformMBeanServer().invoke(
+                    new ObjectName("com.sun.management:type=DiagnosticCommand"), "vmLog",
+                    new Object[]{new String[]{"output=\"" + file + "\"", "output_options=filecount=4,filesize=32m",
+                            "what=gc*=info,safepoint=info", "decorators=utctime,uptimemillis,level,tags"}},
+                    new String[]{String[].class.getName()});
+        } catch (Throwable t) {
+            fail("gc-log", t);
+        }
+    }
+
+    private void onExit() {
+        try {
+            Recording r = recording;
+            if (r != null) {
+                r.stop(); // writes recording.jfr; if JFR's own exit hook ran first, dump-on-exit already wrote it
+            }
+        } catch (Throwable ignored) {
+            // the recorder is already shut down: its dump-on-exit wrote the file
+        }
+        for (LineWriter w : writers.values()) {
+            w.close();
+        }
+        note("exit");
+        try {
+            Files.writeString(dir.resolve(Uploader.EXITED), "", StandardCharsets.UTF_8);
+        } catch (IOException ignored) {
+            // the Uploader then treats it as a run without a clean exit, which only adds files
+        }
+        launchUploader(true);
+    }
+
+    /** A detached JVM with only this jar: waits for this process to end, then gathers, zips and uploads. */
+    private void launchUploader(boolean afterExit) {
+        if (System.getenv("CI") != null || settings.uploadUrl().isEmpty()) {
+            return;
+        }
+        try {
+            String java = ProcessHandle.current().info().command().orElse("java");
+            List<String> cmd = new ArrayList<>(List.of(java, "-Xmx128m", "-XX:+UseSerialGC", "-cp",
+                    modJar.toAbsolutePath().toString(), Uploader.class.getName(),
+                    gameDir.toAbsolutePath().toString(), settings.uploadUrl(), settings.uploadKey(),
+                    Long.toString(settings.uploadBytesPerSecond()), Integer.toString(settings.keepSessions()),
+                    afterExit ? Long.toString(ProcessHandle.current().pid()) : "0",
+                    dir.getFileName().toString()));
+            File log = gameDir.resolve(Uploader.BASE).resolve("upload.log").toFile();
+            Process p = new ProcessBuilder(cmd).redirectErrorStream(true)
+                    .redirectOutput(ProcessBuilder.Redirect.appendTo(log)).start();
+            p.getOutputStream().close();
+        } catch (Throwable t) {
+            fail("uploader", t);
+        }
+    }
+
+    LineWriter writer(String name) {
+        return writers.computeIfAbsent(name, n -> new LineWriter(dir.resolve(n)));
+    }
+
+    void note(String line) {
+        writer("session.log").line(System.currentTimeMillis() + " " + line);
+    }
+
+    void player(String name) {
+        try {
+            Files.writeString(dir.resolve("player"), name, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            fail("player", e);
+        }
+    }
+
+    /** Logs a failing part once; the rest keeps recording. */
+    void fail(String part, Throwable t) {
+        if (failed.add(part)) {
+            OsDiag.LOG.warn("{} failed: {}", part, t.toString());
+        }
+    }
+
+    static final class LineWriter {
+        private BufferedWriter out;
+
+        LineWriter(Path file) {
+            try {
+                out = Files.newBufferedWriter(file, StandardCharsets.UTF_8, StandardOpenOption.CREATE,
+                        StandardOpenOption.APPEND);
+            } catch (IOException e) {
+                OsDiag.LOG.warn("Can't open {}: {}", file, e.toString());
+            }
+        }
+
+        synchronized void line(String s) {
+            if (out == null) {
+                return;
+            }
+            try {
+                out.write(s);
+                out.newLine();
+                out.flush();
+            } catch (IOException e) {
+                out = null;
+            }
+        }
+
+        synchronized void close() {
+            try {
+                if (out != null) {
+                    out.close();
+                }
+            } catch (IOException ignored) {
+                // nothing left to write
+            }
+            out = null;
+        }
+    }
+}

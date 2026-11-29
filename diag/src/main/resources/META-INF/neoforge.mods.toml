@@ -1,0 +1,29 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "MIT"
+
+[[mods]]
+modId = "osdiag"
+version = "${version}"
+displayName = "Open Skies Diagnostics"
+description = '''
+Records a debug session for the Open Skies friends' pack: JFR ring, GC log, frame and tick times, logs.
+After the game the bundle is uploaded to the pack's server. Settings: config/osdiag.properties.
+'''
+authors = "zentixua"
+# Not needed on the other side: a client without it joins a server with it and the other way round
+displayTest = "IGNORE_ALL_VERSION"
+
+[[dependencies.osdiag]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.osdiag]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1]"
+ordering = "NONE"
+side = "BOTH"
