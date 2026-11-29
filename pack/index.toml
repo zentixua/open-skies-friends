@@ -409,7 +409,7 @@ metafile = true
 
 [[files]]
 file = "mods/osdiag.pw.toml"
-hash = "51be53658465ed0f1eb747d3f7beac9c5675d25f30203b650622166358fa2a45"
+hash = "839136b44d33b0eb835a3bce1b75496164c292bd980fba49beb03a610ef3ed78"
 metafile = true
 
 [[files]]
