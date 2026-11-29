@@ -77,8 +77,9 @@ Procedures: the `game-servers` skill. Live state (ports in use, settings, golden
   25567 is Artem's separate Silo build server; the play server's `silo` map is a snapshot of it.
 - `maps list` marks a map or golden NOT READY when its world lacks `xaeromap.txt`, its `lss-lod` store was built for
   another block registry (LOD Server Support drops such a store at start and rebuilds it, 10–16 minutes of empty far
-  terrain), or its feedback gamerules differ from vanilla; switch, reset and new refuse such a map and set the
-  gamerules. The hourly user timer `maps-prep.timer` (`maps prep`) rebuilds stale stores of inactive maps and goldens on
+  terrain, measured on the maps), or its feedback gamerules (`sendCommandFeedback`, `commandBlockOutput`,
+  `logAdminCommands`, `showDeathMessages`, `announceAdvancements`, `reducedDebugInfo`) differ from vanilla; switch,
+  reset and new set those gamerules to vanilla and refuse a map without `xaeromap.txt` or with a stale store. The hourly user timer `maps-prep.timer` (`maps prep`) rebuilds stale stores of inactive maps and goldens on
   the hidden prep server 25572, never on 25565 or the active map, and skips its run while anything else holds 25572.
 - online-mode=false + TrueUUID (licensed players verified via Mojang, unknown names offline only), whitelist, op only
   ZentixUA; plain offline mode on a public IP is unsafe. A new player gets the right UUID in
@@ -88,7 +89,7 @@ Procedures: the `game-servers` skill. Live state (ports in use, settings, golden
   working thread.
 - Golden worlds ship pre-generated chunks plus a prebuilt LSS store (`<world>/lss-lod/`, SQLite, copied with the
   world): Chunky on a prep server, then `/lsslod store backfill start` (never while Chunky runs). The store drops
-  itself on registry drift: re-run backfill. A golden reset bumps .mca header stamps of changed chunks (reset.sh /
+  itself on registry drift; `maps prep` (above) rebuilds it. A golden reset bumps .mca header stamps of changed chunks (reset.sh /
   mark_stale.py), or clients keep blasted LODs.
 - `reset.sh` copies golden before it deletes the played world, then starts a background `--stage` that makes another
   full golden copy for the next reset: on a nearly full netcup disk both fail (a half copy fills the disk under
