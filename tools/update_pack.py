@@ -23,6 +23,7 @@ import os
 import re
 import subprocess
 import tomllib
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -90,7 +91,13 @@ def at_head(path):
 
 
 def version_type(version_id):
-    return json.loads(get(f"https://api.modrinth.com/v2/version/{version_id}"))["version_type"]
+    """Modrinth's version type; a version its author deleted counts as a release, so it never blocks an update."""
+    try:
+        return json.loads(get(f"https://api.modrinth.com/v2/version/{version_id}"))["version_type"]
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return "release"
+        raise
 
 
 def stable():
