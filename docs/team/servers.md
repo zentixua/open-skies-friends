@@ -66,6 +66,12 @@ Procedures: the `game-servers` skill. Live state (ports in use, settings, golden
   terrain per address and seed (Voxy, LOD Server Support) and maps per Xaero id, so maps on one address never mix,
   and a clone of another map gets a new seed and id. The Almighty game master (`~/almighty-gm`, user service `almighty-gm`
   under its own Claude login, Artem's third account) may run only `maps status|list|switch|reset`, and switches or resets only for ZentixUA.
+  Its supervisor `~/almighty-gm/bin/gm-supervisor.py` starts every turn as `claude -p` with `--mcp-config mcp.json
+  --strict-mcp-config --permission-mode auto` and no allow or deny lists (Artem, 29.11): everything, the web included,
+  is allowed except what auto mode's own check treats as critical; the game limits live in `~/almighty-gm/CLAUDE.md`.
+  A routine action auto mode blocks gets a line in the `autoMode.environment` of the GM's `claude-config/settings.json`,
+  never a permission list. The supervisor reads its flags at start: a flag change needs `systemctl --user restart
+  almighty-gm` (only the GM; the game server keeps running).
   25567 is Artem's separate Silo build server; the play server's `silo` map is a snapshot of it.
 - online-mode=false + TrueUUID (licensed players verified via Mojang, unknown names offline only), whitelist, op only
   ZentixUA; plain offline mode on a public IP is unsafe. A new player gets the right UUID in

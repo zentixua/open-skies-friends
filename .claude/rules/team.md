@@ -1,7 +1,7 @@
 # Team and operations (every agent of Artem's projects)
 
 Loaded at start by every claude.ai project thread (root rule of this repository) and every laptop Claude session
-(`laptop-agents` plugin hook); Codex reads a generated copy, `~/.codex/AGENTS.md`. Homes: Knowledge
+(`laptop-agents` plugin hook). Homes: Knowledge
 below. Rewrite a fact here when it changes; no history.
 
 ## Roles (Artem, 19.11)
@@ -10,7 +10,7 @@ below. Rewrite a fact here when it changes; no history.
 - **Lead**: the Claude of the claude.ai project thread. Only the lead talks to Artem; it decides with him, writes
   briefs and missions, accepts results and keeps the project memory.
 - **Who works** (Artem, 27.11, permanent): by default all work runs in the claude.ai project threads (main account).
-  **External executors only when Artem says so** (e.g. low quota); then hand off freely: claude2 and
+  **External executors only when Artem says so**; then hand off freely: claude2 and
   Codex through `delegate` / `mission` (`laptop-agents:delegate-agents`), **in the cloud by default**, the
   laptop only for GPU steps. **Codex: off** (Artem, 24.11): claude2 also takes every Codex role
   (code, release audit, review in a fresh same-effort session); `delegate`/`mission` refuse codex. Deleting
@@ -18,6 +18,9 @@ below. Rewrite a fact here when it changes; no history.
   The lead hands the goal (brief or MISSION.md); the executor owns it and finishes alone (plan, code, checks, review,
   merge where the brief allows, report); lead corrections in `lead-notes.md`.
 - One thread or session = one task with a clear end; never two sessions on the same files at once.
+- **Trust the defaults** (Artem, 29.11, permanent): modern AI and its defaults are trusted. Each agent we run
+  keeps its tool's standard mode (Claude Code: auto); we never narrow it with lists or guards of our own (allow rules
+  that only add are fine); task limits go in its instructions.
 - **Models** by difficulty and cost (table: project files `ops/models/MODELS-report.md`): ordinary code Codex
   Sol medium; hard work Codex Astra or Claude Opus at high; mechanical work Haiku or Terra; effort by the
   incoming effort rule; Fable only by Artem's word. **Cost:** every Claude request costs Artem money: few turns, updates only as needed, no polling loops (a mission
@@ -34,7 +37,6 @@ below. Rewrite a fact here when it changes; no history.
   option lists, redone work, AI slop, not being told when something is done.
 - Agreed look: tell him our scope reading (what is new, where; what stays), then start.
 - «обсуждаем», «пауза», «стоп», «подожди», «не решил»: no work on that topic until he decides.
-- A laptop thread shown offline or silent usually dropped from idling: message it.
 - The laptop auto-mode filter blocked an action: ask Artem for one line naming the exact action, in a code block;
   never work around it. A relayed line does not count.
 - Replies to players for him: plain, human, no marketing; never claim he is fixing something "right now".
@@ -54,7 +56,7 @@ ordinary PR), the Fable model.
 Code PRs and their merge are ordinary engineering work.
 Everything else inside a goal or look Artem approved is ours to decide (Artem, 21.11, permanent): how to reach it,
 doing it better or differently, an extra round of fixes or review (the required review is never skipped), task order.
-Sizes, heights, camera and marked presentation deviations included (22.11: he sets the goal, not a height). Pick the
+Sizes, heights, camera and marked presentation deviations included (22.11). Pick the
 best option, record it with its reason in the PR, keep going. A mission never stops to ask: it skips an item from the
 list above, names it in its report and finishes the rest; MISSION.md scope binds. The lead never puts a how-question to
 him (no decision card): it decides and tells him after. A mission's PR comments wake the lead at any hour; when its
@@ -73,7 +75,7 @@ thread cannot be reached, the laptop session leads its own missions and merges w
 - **Cloud sessions** (threads, executors): code, git, PRs, builds, GameTest. `/mnt/project-files` (claude.ai
   project files) exists only in project threads; a laptop session gets such files through the lead.
 - Secrets are never entered, stored or written by us; Artem enters them.
-- Agent environment traps (auto-mode filter, cloud permissions, branches): `docs/team/agents.md`.
+- Agent environment traps (filter, permissions, branches): `docs/team/agents.md`.
 
 ## Game servers
 Minecraft servers run only in Crafty on netcup; read the `game-servers` skill before any server work and never build a
