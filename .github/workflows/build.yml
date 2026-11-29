@@ -121,7 +121,7 @@ jobs:
       # Use the world the server just created: the client opens it through Quick Play as singleplayer.
       - name: Client enters the world
         run: |
-          python3 tools/boot_check.py client run/boot/client --world run/boot/server/world \
+          python3 tools/boot_check.py client run/boot/client --world run/boot/server/world --keys \
             --wrap 'xvfb-run -a -s "-screen 0 1280x720x24" {cmd}'
 
       # Restart the same server; the client joins over the network and records Flashback next to a sleeping

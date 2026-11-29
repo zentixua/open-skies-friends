@@ -77,6 +77,8 @@ tools/check_loader.py    ← every mod (including nested jars) accepts the NeoFo
 tools/boot_check.py      ← the modpack boots from scratch: server reaches "Done", client enters a world, client on
                            this server records a Flashback replay; CI job "Запуск с нуля" (client: Xvfb and Mesa);
                            manually: client in Incoming's nested KWin (see the script header)
+tools/check_keys.py      ← the key layout (config/defaultoptions/keybindings.txt) covers every key the client registers
+                           and no two actions fire on one key; boot_check.py --keys in "Запуск с нуля" (tools/keydump)
 .github/workflows/build.yml  ← CI "Сборка модов": fresh index, .mrpack and Prism instance (artifact open-skies);
                                and "Запуск с нуля" (boot_check.py); a new version on main becomes release v<version>
                                with these files only if both pass (notes: README's version table row and
