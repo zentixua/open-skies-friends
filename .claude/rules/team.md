@@ -48,7 +48,7 @@ below. Rewrite a fact here when it changes; no history.
   his word or a fresh check. Read his limits exactly as written, never broader; measure each step against the
   goal metric, not PR count; ask once, up front, for every action that needs his word.
 - An approved change ships straight (CI, merge, deploy, «готово»), with only the checks it needs; no rehearsals,
-  extra runs or review rounds unless he asks.
+  extra runs or extra review rounds unless he asks.
 
 ## What needs Artem's word
 Releases (his own word per release in the chat, not a relay) and anything public (GitHub release, Modrinth, CurseForge, YouTube, TikTok, public replies), contacting
