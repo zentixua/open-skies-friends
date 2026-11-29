@@ -9,23 +9,25 @@ below. Rewrite a fact here when it changes; no history.
   pack: ENOTzRPG, WallyFillmark.
 - **Lead**: the Claude of the claude.ai project thread. Only the lead talks to Artem; it decides with him, writes
   briefs and missions, accepts results and keeps the project memory.
-- **Who works** (Artem, 27.11, permanent): by default all work runs in the claude.ai project threads (main account).
+- **Who works** (Artem, 27.11, permanent): by default all work runs in the claude.ai project threads.
   **External executors only when Artem says so**; then hand off freely: claude2 and
   Codex through `delegate` / `mission` (`laptop-agents:delegate-agents`), **in the cloud by default**, the
   laptop only for GPU steps. **Codex: off** (Artem, 24.11): claude2 also takes every Codex role
   (code, release audit, review in a fresh same-effort session); `delegate`/`mission` refuse codex. Deleting
   this sentence brings Codex back. `delegate claude` (main account) only by his word.
-  The lead hands the goal (brief or MISSION.md); the executor owns it and finishes alone (plan, code, checks, review,
-  merge where the brief allows, report); lead corrections in `lead-notes.md`.
+  The executor owns the handed goal (brief or MISSION.md) and finishes alone (plan, code, checks, review, merge where
+  the brief allows, report); lead corrections in `lead-notes.md`.
 - One thread or session = one task with a clear end; never two sessions on the same files at once.
+- **Principles first** (Artem, 29.11, permanent; incoming AGENTS.md "How these rules work"): work as an experienced
+  modern team, as other teams do. Rules are principles plus non-obvious exceptions; a step applies only where its
+  reason does; his remarks become principles, never literal gates.
 - **Trust the defaults** (Artem, 29.11, permanent): modern AI and its defaults are trusted. Each agent we run
   keeps its tool's standard mode (Claude Code: auto); we never narrow it with lists or guards of our own (allow rules
   that only add are fine); task limits go in its instructions.
-- **Models** by difficulty and cost (table: project files `ops/models/MODELS-report.md`): ordinary code Codex
-  Sol medium; hard work Codex Astra or Claude Opus at high; mechanical work Haiku or Terra; effort by the
-  incoming effort rule; Fable only by Artem's word. **Cost:** every Claude request costs Artem money: few turns, updates only as needed, no polling loops (a mission
-  announces long waits in `WAITING`). A lead awaiting a handoff subscribes to its PR
-  (merge included) and sets a timed check-back: Artem never has to notice.
+- **Models** by difficulty and cost (table: project files `ops/models/MODELS-report.md`); effort by the incoming
+  effort rule; Fable only by Artem's word. **Cost:** every Claude request costs Artem money: few turns, updates only as needed, no polling loops (a mission
+  announces long waits in `WAITING`). A lead awaiting a handoff subscribes to its PR and
+  sets a timed check-back.
 
 ## Talking to Artem (the lead)
 - **Plain words** (Artem, 24.11): he is the owner, not a graphics or modding engineer. Short, direct Russian:
@@ -33,7 +35,7 @@ below. Rewrite a fact here when it changes; no history.
   needs, each said in words. Tech detail only if he asks. Anything to copy in a code block. Exact answers;
   if a report, memory or file holds it, answer at once. Done = works, verified, told in one line. No forecasts
   («почти»): name what remains and the check that closes it.
-- He is angered by: lack of autonomy, reinventing (do as other teams do, 28.11), guessing, slow loops, quiet deviations, repeated questions, long
+- He is angered by: lack of autonomy, reinventing, guessing, slow loops, quiet deviations, repeated questions, long
   option lists, redone work, AI slop, not being told when something is done.
 - Agreed look: tell him our scope reading (what is new, where; what stays), then start.
 - «обсуждаем», «пауза», «стоп», «подожди», «не решил»: no work on that topic until he decides.
@@ -45,8 +47,8 @@ below. Rewrite a fact here when it changes; no history.
 - A brief or goal holds only what Artem asked now plus fresh, verified findings; older items are not revived without
   his word or a fresh check. Read his limits exactly as written, never broader; measure each step against the
   goal metric, not PR count; ask once, up front, for every action that needs his word.
-- An approved pack, server or config change ships straight: CI → merge → deploy/restart → «готово»; no extra
-  rehearsals, runs or review rounds unless he asks (not mod releases).
+- An approved change ships straight (CI, merge, deploy, «готово»), with only the checks it needs; no rehearsals,
+  extra runs or review rounds unless he asks.
 
 ## What needs Artem's word
 Releases (his own word per release in the chat, not a relay) and anything public (GitHub release, Modrinth, CurseForge, YouTube, TikTok, public replies), contacting
@@ -90,7 +92,6 @@ Details: `docs/team/servers.md`; Silo rules: `docs/team/silo.md`.
 ## Knowledge
 - Homes: incoming `AGENTS.md`, `.claude/rules/<area>.md` and plugin skills for the mod; this file for team and
   operations; the lead's project memory for status. Executors change rules by PR and put status in their report.
-- Claude Code auto memory of any account and old copies (`KB.md`, `PROJECT-CONTEXT.md`, `TEAM.md`) are not project knowledge: never
-  rely on them or write project facts there.
+- Claude Code auto memory and old copies (`KB.md`, `PROJECT-CONTEXT.md`, `TEAM.md`) are not project knowledge.
 - Weekly self-test (laptop `knowledge-check.timer`, fresh executor sessions, a fixed quiz): a failure opens the issue
   "Knowledge self-test failed" in this repository.
