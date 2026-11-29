@@ -26,7 +26,7 @@ hash = "2704aa71d40b744fa4f4ac0bd37cbb787dbf50d8404015ac5ae331245f95afb9"
 
 [[files]]
 file = "config/osdiag.properties"
-hash = "824aaca3373f71d33921000aa47436b20002dd5d1f697ceb8a8583af271157ba"
+hash = "d478167c7ad82a248d611e9212fab2930db95fd9683eca192e73e740c274b04e"
 
 [[files]]
 file = "config/servercore/config.yml"
@@ -409,7 +409,7 @@ metafile = true
 
 [[files]]
 file = "mods/osdiag.pw.toml"
-hash = "69452f5f1d720b912a07905e401df58ec5b147fc34a3240b616b1d72761ecabf"
+hash = "51be53658465ed0f1eb747d3f7beac9c5675d25f30203b650622166358fa2a45"
 metafile = true
 
 [[files]]
