@@ -77,7 +77,7 @@ thread cannot be reached, the laptop session leads its own missions and merges w
 - Agent environment traps (auto-mode filter, cloud permissions, branches): `docs/team/agents.md`.
 
 ## Game servers
-Minecraft servers run only in Crafty on netcup; read `game-servers` skill before any server work and never build a
+Minecraft servers run only in Crafty on netcup; read the `game-servers` skill before any server work and never build a
 server from scratch. One play server 25565 switches maps (`maps` tool); Silo build server 25567. Work
 on fresh copies of the reference maps; restarts, resets and live worlds only by Artem's word (he may be playing).
 Details: `docs/team/servers.md`; Silo rules: `docs/team/silo.md`.
