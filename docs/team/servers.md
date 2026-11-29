@@ -59,7 +59,7 @@ Procedures: the `game-servers` skill. Live state (ports in use, settings, golden
 
 ## Crafty play servers
 - One play server, 152.53.87.3:25565 (Crafty "Open Skies"), keeps every map on a shelf: `<server>/maps/<map>/`
-  holds a complete map (world with its `lss-lod` store and `xaeromap.txt`, plus its MapSyncer cache), and
+  holds a complete map (world with its `lss-lod` store and `xaeromap.txt`; the pack has no MapSyncer, so its `server_map_cache` and the tool's tile stamping are unused), and
   `server.properties` `level-name` points at the active one. `~/airstrike-server/bin/maps` (`status`, `list`,
   `switch <map>`, `reset <map>`, `new <name> <golden>`; README beside it) does every change; a switch keeps the map
   left behind, a reset restores it from its golden. Each map has its own world seed and Xaero id: clients keep far

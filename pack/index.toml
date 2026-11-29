@@ -17,10 +17,6 @@ file = "config/fml.toml"
 hash = "7e79c658ce584a820859031f4b2c728bc81253f529d6fb2829a71c26fd23199d"
 
 [[files]]
-file = "config/mapsyncer-server.toml"
-hash = "3b97487241c4ac2853953a31aa6f1db2d0e654cae565d598bc6f6c165de25fe1"
-
-[[files]]
 file = "config/moreculling.toml"
 hash = "2704aa71d40b744fa4f4ac0bd37cbb787dbf50d8404015ac5ae331245f95afb9"
 
@@ -51,10 +47,6 @@ hash = "49bab4c1213aa70bed30b31a428182a37336387b3bdeebe700aa45db6e0f7b8e"
 [[files]]
 file = "config/vista-common.toml"
 hash = "8a4fa5d521964de60b53c3e01a41e12fdec91d58eda06d2540b64b4a41586603"
-
-[[files]]
-file = "config/xaero/world-map/client.cfg"
-hash = "6452c7e040f97b345cab778636ebc8f9df67fcd24364a0579678311d80a28931"
 
 [[files]]
 file = "mods/3dskinlayers.pw.toml"
@@ -359,11 +351,6 @@ metafile = true
 [[files]]
 file = "mods/man-of-many-planes.pw.toml"
 hash = "cb3339242a641dcc82c446ac5ea5da84d6f40f023cea5da617044d3f3f2ab9a5"
-metafile = true
-
-[[files]]
-file = "mods/mapsyncer-for-xaeroworldmap.pw.toml"
-hash = "fc09ad6f603a6bc743c439fb154f0e3385ffa7566fdd5f8e8c12f6d34b66bb24"
 metafile = true
 
 [[files]]
