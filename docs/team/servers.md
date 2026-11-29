@@ -6,9 +6,11 @@ Procedures: the `game-servers` skill. Live state (ports in use, settings, golden
 - 12 vCPU EPYC, 31 GiB, Ubuntu 24.04, no GPU, no sudo; Artem's Docker services are not ours; keep ≥ 4 GB free.
 - The host reboots itself for kernel updates and Crafty servers do not autostart afterwards.
 - Claude Code (one binary for Remote Control and the Almighty game master) updates every day by the standard
-  `claude update`: user units `claude-update.service` and `claude-update.timer` (daily, `Persistent=true`, also after
-  boot). The service fails when `claude --version` is still behind the latest published version after the update, and
-  then writes `~/claude-update-FAILED.txt`; a session that finds that file fixes the updater first. Check:
+  `claude update`: user units `claude-update.timer` (daily, `Persistent=true`, 10 min after boot) and
+  `claude-update.service` running `~/.local/libexec/claude-update.sh`, which fails when `claude --version` is still
+  behind `npm view @anthropic-ai/claude-code version` after the update; `claude-update-failed.service` (OnFailure)
+  then appends a line to `~/claude-update-FAILED.txt`, and a session that finds that file fixes the updater first.
+  The game master needs no restart: it starts `claude` anew for every turn. Check:
   `systemctl --user list-timers claude-update.timer` and `journalctl --user -u claude-update`.
 - CPU-rendered incoming clients (vanilla frames, incoming `client-scenario.md` "CPU rendering"): clone in
   `~/incoming-soft`, Java 21 in `~/jdk-21*`; environment `JAVA_HOME=~/jdk-21* ORG_GRADLE_PROJECT_noRecompile=1
@@ -62,8 +64,8 @@ Procedures: the `game-servers` skill. Live state (ports in use, settings, golden
   `switch <map>`, `reset <map>`, `new <name> <golden>`; README beside it) does every change; a switch keeps the map
   left behind, a reset restores it from its golden. Each map has its own world seed and Xaero id: clients keep far
   terrain per address and seed (Voxy, LOD Server Support) and maps per Xaero id, so maps on one address never mix,
-  and a clone of another map gets a new seed and id. The Almighty game master (`~/almighty-gm`, a user service under
-  its own Claude login) may run only `maps status|list|switch|reset`, and switches or resets only for ZentixUA.
+  and a clone of another map gets a new seed and id. The Almighty game master (`~/almighty-gm`, user service `almighty-gm`
+  under its own Claude login, Artem's third account) may run only `maps status|list|switch|reset`, and switches or resets only for ZentixUA.
   25567 is Artem's separate Silo build server; the play server's `silo` map is a snapshot of it.
 - online-mode=false + TrueUUID (licensed players verified via Mojang, unknown names offline only), whitelist, op only
   ZentixUA; plain offline mode on a public IP is unsafe. A new player gets the right UUID in
