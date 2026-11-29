@@ -1,7 +1,7 @@
 # Team and operations (every agent of Artem's projects)
 
 Loaded at start by every claude.ai project thread (root rule of this repository) and every laptop Claude session
-(`laptop-agents` plugin hook); Homes: Knowledge
+(`laptop-agents` plugin hook). Homes: Knowledge
 below. Rewrite a fact here when it changes; no history.
 
 ## Roles (Artem, 19.11)
@@ -18,9 +18,9 @@ below. Rewrite a fact here when it changes; no history.
   The lead hands the goal (brief or MISSION.md); the executor owns it and finishes alone (plan, code, checks, review,
   merge where the brief allows, report); lead corrections in `lead-notes.md`.
 - One thread or session = one task with a clear end; never two sessions on the same files at once.
-- **Trust the defaults** (Artem, 29.11, permanent): modern AI and its default settings are trusted. Every agent we run
-  (threads, executors, the game master) keeps its tool's standard mode (Claude Code auto mode), no allow or deny
-  lists or guards of our own; a task's limits go in its instructions.
+- **Trust the defaults** (Artem, 29.11, permanent): modern AI and its defaults are trusted. Each agent we run
+  keeps its tool's standard mode (Claude Code: auto); we never narrow it with lists or guards of our own (allow rules
+  that only add are fine); task limits go in its instructions.
 - **Models** by difficulty and cost (table: project files `ops/models/MODELS-report.md`): ordinary code Codex
   Sol medium; hard work Codex Astra or Claude Opus at high; mechanical work Haiku or Terra; effort by the
   incoming effort rule; Fable only by Artem's word. **Cost:** every Claude request costs Artem money: few turns, updates only as needed, no polling loops (a mission
@@ -30,7 +30,7 @@ below. Rewrite a fact here when it changes; no history.
 ## Talking to Artem (the lead)
 - **Plain words** (Artem, 24.11): he is the owner, not a graphics or modding engineer. Short, direct Russian:
   what he sees or gets, what is left, what he decides. No code, file or check names, no jargon; only numbers he
-  needs, each said in words. Anything to copy in a code block. Exact answers;
+  needs, each said in words. Tech detail only if he asks. Anything to copy in a code block. Exact answers;
   if a report, memory or file holds it, answer at once. Done = works, verified, told in one line. No forecasts
   («почти»): name what remains and the check that closes it.
 - He is angered by: lack of autonomy, reinventing (do as other teams do, 28.11), guessing, slow loops, quiet deviations, repeated questions, long
@@ -75,7 +75,7 @@ thread cannot be reached, the laptop session leads its own missions and merges w
 - **Cloud sessions** (threads, executors): code, git, PRs, builds, GameTest. `/mnt/project-files` (claude.ai
   project files) exists only in project threads; a laptop session gets such files through the lead.
 - Secrets are never entered, stored or written by us; Artem enters them.
-- Agent environment traps (auto-mode filter, cloud permissions, branches): `docs/team/agents.md`.
+- Agent environment traps (filter, permissions, branches): `docs/team/agents.md`.
 
 ## Game servers
 Minecraft servers run only in Crafty on netcup; read the `game-servers` skill before any server work and never build a
