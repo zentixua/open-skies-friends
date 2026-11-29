@@ -36,7 +36,10 @@ the public ones included.
   launch) and the dedicated server install it from `main` on their next launch. Only CI-verified changes and jars
   from published releases go into `main`. The exception: a jar of Artem's own mod that he hands over before its public
   release (testing with friends) goes into `jars/` (`jars/README.md`), linked by the commit that added it; once the
-  release is out, the `.pw.toml` switches to it and the jar is deleted.
+  release is out, the `.pw.toml` switches to it and the jar is deleted. The pack's own debug recorder (Open Skies
+  Diagnostics, source `diag/`, README "Отладка") has no public release: its jar stays in `jars/`, rebuilt from
+  `diag/` byte for byte (`cd diag && ./gradlew build`). Its uploads land on netcup (`diag-receiver.service`, port 25580,
+  inbox `~/diag-inbox/`).
 - **Updates are automatic** (`.github/workflows/update.yml`, `tools/update_pack.py`): every 3 hours it picks up new
   Incoming and Almighty releases, weekly (Monday 02:41 UTC) all Modrinth mods, as a new patch version with a
   generated README row and English notes. build.yml checks it on branch `pack-update`, then pushes that commit to

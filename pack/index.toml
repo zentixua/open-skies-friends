@@ -25,6 +25,10 @@ file = "config/moreculling.toml"
 hash = "2704aa71d40b744fa4f4ac0bd37cbb787dbf50d8404015ac5ae331245f95afb9"
 
 [[files]]
+file = "config/osdiag.properties"
+hash = "d478167c7ad82a248d611e9212fab2930db95fd9683eca192e73e740c274b04e"
+
+[[files]]
 file = "config/servercore/config.yml"
 hash = "d64f636ca82a6bde95d10b006b5608192adac77fa0500cdd40c9b2fb2dae2d47"
 
@@ -401,6 +405,11 @@ metafile = true
 [[files]]
 file = "mods/open-parties-and-claims.pw.toml"
 hash = "299ed58980f5c02afbaabcc52d5e573e8b8ab0c2c30fd688d6d7e86e7ac6bf6d"
+metafile = true
+
+[[files]]
+file = "mods/osdiag.pw.toml"
+hash = "839136b44d33b0eb835a3bce1b75496164c292bd980fba49beb03a610ef3ed78"
 metafile = true
 
 [[files]]
