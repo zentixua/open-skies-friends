@@ -61,14 +61,14 @@ him (no decision card): it decides and tells him after. A mission's PR comments 
 thread cannot be reached, the laptop session leads its own missions and merges what their MISSION.md allows.
 
 ## Machines
-- **Laptop zentixua-pc** (RTX 4060, 32 GB): GPU work (shader-pack, Voxy/DH frames, frame cost) only through
-  incoming `gpu_lease.sh` / `laptop_job.sh --gpu --wait`, never while Artem plays; vanilla frames: a free shared GPU
-  slot, else the CPU at once (`soft_gl.sh`), never the GPU queue. Repos in
-  `/mnt/data/projects/`; the shared checkout `incoming` stays on `main` (fast-forwarded by delegate/mission): work
-  in worktrees from `origin/main`. Agent units share `agents.slice` (memory cap); temp in `$TMPDIR`, not `/tmp`.
-  Never delete: `mod/run/newisle-*`, `mod/run/scenario`, `mod/run/film-war`, `release-media/music`,
+- **Laptop zentixua-pc** (RTX 4060, 32 GB) **is Artem's own computer** (Artem, 29.11): agents run nothing there by
+  default (no missions, builds, servers, CPU frames); work runs on netcup or in cloud. Only a step that truly
+  needs its GPU (shader-pack, Voxy frames, frame cost) runs there, via incoming `laptop_job.sh --gpu --wait` (waits
+  for his game to close), then leaves it idle (no units, lease released). Vanilla frames: CPU (`soft_gl.sh`)
+  elsewhere. Repos in `/mnt/data/projects/`, work in worktrees from `origin/main`, temp in
+  `$TMPDIR`. Never delete: `mod/run/newisle-*`, `mod/run/scenario`, `mod/run/film-war`, `release-media/music`,
   `tools/.trailer-cache`, `newisle-laptop.json`, `wt-*` and `mod/run/agents/*` (until his word).
-- **netcup** (12 vCPU, 31 GB, no GPU, no sudo; `ssh vps`, user ubuntu): game servers and, from the laptop, all work needing no GPU
+- **netcup** (12 vCPU, 31 GB, no GPU, no sudo; `ssh vps`, user ubuntu): game servers and all work needing no GPU
   (probes, builds, GameTest, CPU checks; how: `docs/team/servers.md`) run there (Artem, 25.11): the GPU queue
   never idles while work waits. Leave the host ≥ 4 GB free, never touch its services; `claude update` runs daily.
 - **Cloud sessions** (threads, executors): code, git, PRs, builds, GameTest. `/mnt/project-files` (claude.ai
