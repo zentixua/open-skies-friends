@@ -59,11 +59,12 @@ def releases():
         if latest["tag_name"] == tag:
             continue
         jars = [a for a in latest["assets"] if a["name"].endswith(".jar") and not a["name"].endswith("-sources.jar")]
+        names = [a["name"] for a in jars]
         if len(jars) > 1:
             # A release with one jar per game version and loader (Almighty: almighty-<v>+<game>-<loader>.jar).
             jars = [a for a in jars if a["name"].endswith(f"+{GAME}-neoforge.jar")]
         if len(jars) != 1:
-            raise SystemExit(f"{owner}/{repo} {latest['tag_name']}: expected one jar, got {[a['name'] for a in jars]}")
+            raise SystemExit(f"{owner}/{repo} {latest['tag_name']}: expected one jar for NeoForge {GAME}, got {names}")
         jar = jars[0]
         url = jar["browser_download_url"]
         sha256 = hashlib.sha256(get(url)).hexdigest()
