@@ -6,6 +6,8 @@
             pack's patch version, refresh the index, add the README.md version-table row and
             docs/releases/<version>.en.md, and write the commit message. The new version goes to $GITHUB_OUTPUT as `version`.
 
+A release with one jar per game version and loader gives the pack its `+<minecraft>-neoforge.jar`.
+
 Only published releases count (GitHub's "latest" skips drafts and pre-releases), so a jar reaches the pack only after
 its release. Pinned mods (`pin = true`) stay as they are: packwiz skips them, and so does `releases`.
 
@@ -25,6 +27,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PACK = ROOT / "pack"
 GITHUB_JAR = re.compile(r"https://github\.com/([^/]+)/([^/]+)/releases/download/([^/]+)/([^/]+\.jar)")
 NOTES = "https://github.com/{owner}/{repo}/blob/main/docs/releases/{version}.md"
+GAME = tomllib.loads((PACK / "pack.toml").read_text(encoding="utf-8"))["versions"]["minecraft"]
 
 
 def get(url, headers=None):
@@ -56,8 +59,12 @@ def releases():
         if latest["tag_name"] == tag:
             continue
         jars = [a for a in latest["assets"] if a["name"].endswith(".jar") and not a["name"].endswith("-sources.jar")]
+        names = [a["name"] for a in jars]
+        if len(jars) > 1:
+            # A release with one jar per game version and loader (Almighty: almighty-<v>+<game>-<loader>.jar).
+            jars = [a for a in jars if a["name"].endswith(f"+{GAME}-neoforge.jar")]
         if len(jars) != 1:
-            raise SystemExit(f"{owner}/{repo} {latest['tag_name']}: expected one jar, got {[a['name'] for a in jars]}")
+            raise SystemExit(f"{owner}/{repo} {latest['tag_name']}: expected one jar for NeoForge {GAME}, got {names}")
         jar = jars[0]
         url = jar["browser_download_url"]
         sha256 = hashlib.sha256(get(url)).hexdigest()
