@@ -2,6 +2,9 @@
 """Automatic pack update for .github/workflows/update.yml.
 
   releases  Point mods downloaded from GitHub releases (Incoming, Almighty) at their latest published release.
+  stable    Undo every Modrinth update (after `packwiz update --all`) that moves a mod from a release to a beta or alpha:
+            packwiz takes the newest version of any type, and a pre-release of a mod on releases waits for its release.
+            A mod already on a pre-release follows its newer versions.
   finish    If any mod or shaderpack file changed against HEAD (after `releases` and `packwiz update --all`), bump the
             pack's patch version, refresh the index, add the README.md version-table row and
             docs/releases/<version>.en.md, and write the commit message. The new version goes to $GITHUB_OUTPUT as `version`.
@@ -11,7 +14,7 @@ A release with one jar per game version and loader gives the pack its `+<minecra
 Only published releases count (GitHub's "latest" skips drafts and pre-releases), so a jar reaches the pack only after
 its release. Pinned mods (`pin = true`) stay as they are: packwiz skips them, and so does `releases`.
 
-Usage: python3 tools/update_pack.py releases | finish [--message FILE]
+Usage: python3 tools/update_pack.py releases | stable | finish [--message FILE]
 """
 import argparse
 import hashlib
@@ -20,6 +23,7 @@ import os
 import re
 import subprocess
 import tomllib
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -84,6 +88,30 @@ def at_head(path):
     rel = path.relative_to(ROOT).as_posix()
     result = subprocess.run(["git", "show", f"HEAD:{rel}"], cwd=ROOT, capture_output=True, text=True)
     return tomllib.loads(result.stdout) if result.returncode == 0 else None
+
+
+def version_type(version_id):
+    """Modrinth's version type; a version its author deleted counts as a release, so it never blocks an update."""
+    try:
+        return json.loads(get(f"https://api.modrinth.com/v2/version/{version_id}"))["version_type"]
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return "release"
+        raise
+
+
+def stable():
+    for path in metafiles():
+        new = tomllib.loads(path.read_text(encoding="utf-8")).get("update", {}).get("modrinth")
+        old = at_head(path)
+        old = old and old.get("update", {}).get("modrinth")
+        if not new or not old or new["version"] == old["version"]:
+            continue
+        kind = version_type(new["version"])
+        if kind != "release" and version_type(old["version"]) == "release":
+            rel = path.relative_to(ROOT).as_posix()
+            subprocess.run(["git", "checkout", "HEAD", "--", rel], cwd=ROOT, check=True)
+            print(f"{path.name}: {kind} skipped, stays on its release")
 
 
 def display_version(meta):
@@ -164,11 +192,13 @@ def finish(message_file):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("step", choices=["releases", "finish"])
+    parser.add_argument("step", choices=["releases", "stable", "finish"])
     parser.add_argument("--message", type=Path, help="finish: write the commit message here")
     args = parser.parse_args()
     if args.step == "releases":
         releases()
+    elif args.step == "stable":
+        stable()
     else:
         finish(args.message)
 
