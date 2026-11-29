@@ -66,7 +66,14 @@ Procedures: the `game-servers` skill. Live state (ports in use, settings, golden
   `switch <map>`, `reset <map>`, `new <name> <golden>`; README beside it) does every change; a switch keeps the map
   left behind, a reset restores it from its golden. Each map has its own world seed and Xaero id: clients keep far
   terrain per address and seed (Voxy, LOD Server Support) and maps per Xaero id, so maps on one address never mix,
-  and a clone of another map gets a new seed and id. The Almighty game master (`~/almighty-gm`, user service `almighty-gm`
+  and a clone of another map gets a new seed and id.
+  `maps list` marks each map ready or NOT READY. A map's `server_map_cache` (MapSyncer) is a real folder of its own:
+  with a symlink MapSyncer syncs 0 tiles. LOD Server Support drops a map's LOD store when the block registry
+  changes (a pack update), so the hourly user timer `maps-prep.timer` rebuilds stale inactive maps and goldens on the
+  prep server 25572, never on 25565 or the active map; the active map rebuilds its LODs at its own restart (about
+  10–16 min). `maps` keeps the feedback gamerules (`sendCommandFeedback`, `commandBlockOutput`, …) at vanilla
+  defaults on every map and golden.
+  The Almighty game master (`~/almighty-gm`, user service `almighty-gm`
   under its own Claude login, Artem's third account) may run only `maps status|list|switch|reset`, and switches or resets only for ZentixUA.
   Its supervisor `~/almighty-gm/bin/gm-supervisor.py` starts every turn as `claude -p` with `--mcp-config mcp.json
   --strict-mcp-config --permission-mode auto` and no allow or deny lists (Artem, 29.11): everything, the web included,

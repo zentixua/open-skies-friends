@@ -11,6 +11,6 @@ here is deleted.
 - `incoming-3.14.3-dev+c6e600b9f1.jar`: Incoming test build for NeoForge 1.21.1 (3.14.2 with blast smoke, fire plumes
   and short quiet ear ringing tuned live as a stopgap, branch claude/project-thread-1vc4ki, not merged): played with friends, not released.
   Leaves when the next Incoming release replaces it. sha256 `982653bcfb2b9a1fdcc9e4176a92f31ccb78e7c6589311d5b74f053d51a7b375`.
-- `osdiag-1.0.1.jar`: Open Skies Diagnostics 1.0.1, the friends' pack's own debug recorder (source `diag/`, built
+- `osdiag-1.0.2.jar`: Open Skies Diagnostics 1.0.2, the friends' pack's own debug recorder (source `diag/`, built
   with `cd diag && ./gradlew build`; README.md, "Отладка"). It has no public release: it stays here.
-  sha256 `7de32d72f6e658fbde4898c40dabe1299587ce5cf7f17cd615284f0026c6d8d9`.
+  sha256 `8cb73d9ec03dbe7973a2376ffb8622e891f68cb5dd9a482c3f51073349b7496a`.

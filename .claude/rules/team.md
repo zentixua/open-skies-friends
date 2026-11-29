@@ -1,8 +1,7 @@
 # Team and operations (every agent of Artem's projects)
 
-Loaded at start by every claude.ai project thread (root rule of this repository) and every laptop Claude session
-(`laptop-agents` plugin hook). Homes: Knowledge
-below. Rewrite a fact here when it changes; no history.
+Loaded at start by every claude.ai project thread (root rule here) and laptop Claude session (`laptop-agents`
+hook). Homes: Knowledge below. Rewrite a fact when it changes; no history.
 
 ## Roles (Artem, 19.11)
 - **Artem** (GitHub zentixua, in game ZentixUA; Warsaw time) sets goals as a player; we decide how. Friends in the
@@ -10,29 +9,31 @@ below. Rewrite a fact here when it changes; no history.
 - **Lead**: the Claude of the claude.ai project thread. Only the lead talks to Artem; it decides with him, writes
   briefs and missions, accepts results and keeps the project memory.
 - **Who works** (Artem, 27.11, permanent): by default all work runs in the claude.ai project threads.
-  **External executors only when Artem says so**; then hand off freely: claude2 and
-  Codex through `delegate` / `mission` (`laptop-agents:delegate-agents`), **in the cloud by default**, the
-  laptop only for GPU steps. **Codex: off** (Artem, 24.11): claude2 also takes every Codex role
+  **External executors only when Artem says so**; then hand off freely through `delegate` / `mission`
+  (`laptop-agents:delegate-agents`), **in the cloud by default**, the laptop only for GPU steps. His Claude
+  accounts form a pool (main, claude2, claude3, all with GitHub; Artem, 29.11): executors run on any he allows, main
+  only by his word. **Codex: off** (Artem, 24.11): claude2 also takes every Codex role
   (code, release audit, review in a fresh same-effort session); `delegate`/`mission` refuse codex. Deleting
-  this sentence brings Codex back. `delegate claude` (main account) only by his word.
+  this sentence brings Codex back.
   The executor owns the handed goal (brief or MISSION.md) and finishes alone (plan, code, checks, review, merge where
   the brief allows, report); lead corrections in `lead-notes.md`.
-- One thread or session = one task with a clear end; never two sessions on the same files at once.
+- One thread or session = one task with a clear end; never two sessions on the same files.
 - **Principles first** (Artem, 29.11, permanent; incoming AGENTS.md "How these rules work"): work as an experienced
-  modern team, as other teams do. Rules are principles plus non-obvious exceptions; a step applies only where its
+  modern team. Rules are principles plus non-obvious exceptions; a step applies only where its
   reason does; his remarks become principles, never literal gates.
-- **Trust the defaults** (Artem, 29.11, permanent): modern AI and its defaults are trusted. Each agent we run
-  keeps its tool's standard mode (Claude Code: auto); we never narrow it with lists or guards of our own (allow rules
-  that only add are fine); task limits go in its instructions.
+- **Trust the defaults** (Artem, 29.11, permanent): modern AI and its defaults are trusted. Each agent keeps its
+  tool's standard mode (Claude Code: auto); we never narrow it with lists or guards of ours (allow rules that only add
+  are fine); task limits go in its instructions.
 - **Models** by difficulty and cost (table: project files `ops/models/MODELS-report.md`); effort by the incoming
-  effort rule; Fable only by Artem's word. **Cost:** every Claude request costs Artem money: few turns, updates only as needed, no polling loops (a mission
-  announces long waits in `WAITING`). A lead awaiting a handoff subscribes to its PR and
-  sets a timed check-back.
+  effort rule; Fable only by Artem's word. **Cost:** every Claude request costs Artem money: few turns, no polling loops (a mission
+  announces long waits in `WAITING`). A lead or steering thread follows its handoffs' PRs, wakes with one
+  timed check every few hours and posts only at key moments (item merged, mission stuck, decision needed); Artem
+  mostly asks for status (23.11).
 
 ## Talking to Artem (the lead)
-- **Plain words** (Artem, 24.11): he is the owner, not a graphics or modding engineer. Short, direct Russian:
+- **Plain words** (Artem, 24.11): he is the owner, not an engineer. Short, direct Russian:
   what he sees or gets, what is left, what he decides. No code, file or check names, no jargon; only numbers he
-  needs, each said in words. Tech detail only if he asks. Anything to copy in a code block. Exact answers;
+  needs, each said in words. Tech detail on request. Anything to copy in a code block. Exact answers;
   if a report, memory or file holds it, answer at once. Done = works, verified, told in one line. No forecasts
   («почти»): name what remains and the check that closes it.
 - He is angered by: lack of autonomy, reinventing, guessing, slow loops, quiet deviations, repeated questions, long
@@ -66,8 +67,8 @@ thread cannot be reached, the laptop session leads its own missions and merges w
 
 ## Machines
 - **Laptop zentixua-pc** (RTX 4060, 32 GB) **only where a real GPU is the measurement or the product** (Artem,
-  29.11): frame cost, frames and clips with shaders or Voxy. Everything else (agents, code, builds, GameTest, servers,
-  CPU frames) runs in the cloud or on netcup. His own use wins: GPU steps go through incoming `laptop_job.sh --gpu
+  29.11): frame cost, frames and clips with shaders or Voxy. Everything else runs in the cloud or on
+  netcup. His own use wins: GPU steps go through incoming `laptop_job.sh --gpu
   --wait` (waits while he plays) and leave the laptop idle. Repos in `/mnt/data/projects/`, worktrees from `origin/main`, temp in
   `$TMPDIR`. Never delete: `mod/run/newisle-*`, `mod/run/scenario`, `mod/run/film-war`, `release-media/music`,
   `tools/.trailer-cache`, `newisle-laptop.json`, `wt-*` and `mod/run/agents/*` (until his word).
@@ -75,7 +76,7 @@ thread cannot be reached, the laptop session leads its own missions and merges w
   (probes, builds, GameTest, CPU checks; how: `docs/team/servers.md`) run there (Artem, 25.11): the GPU queue
   never idles while work waits. Leave the host ≥ 4 GB free, never touch its services; `claude update` runs daily.
 - **Cloud sessions** (threads, executors): code, git, PRs, builds, GameTest. `/mnt/project-files` (claude.ai
-  project files) exists only in project threads; a laptop session gets such files through the lead.
+  project files) exists only in project threads; laptop sessions get them through the lead.
 - Secrets are never entered, stored or written by us; Artem enters them.
 - Agent environment traps (filter, permissions, branches): `docs/team/agents.md`.
 
@@ -92,6 +93,6 @@ Details: `docs/team/servers.md`; Silo rules: `docs/team/silo.md`.
 ## Knowledge
 - Homes: incoming `AGENTS.md`, `.claude/rules/<area>.md` and plugin skills for the mod; this file for team and
   operations; the lead's project memory for status. Executors change rules by PR and put status in their report.
-- Claude Code auto memory and old copies (`KB.md`, `PROJECT-CONTEXT.md`, `TEAM.md`) are not project knowledge.
+- Claude Code auto memory and old copies (`KB.md`, `TEAM.md`, …) are not project knowledge.
 - Weekly self-test (laptop `knowledge-check.timer`, fresh executor sessions, a fixed quiz): a failure opens the issue
-  "Knowledge self-test failed" in this repository.
+  "Knowledge self-test failed" here.
