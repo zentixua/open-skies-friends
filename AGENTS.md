@@ -13,7 +13,7 @@ This repository, `zentixua/open-skies-friends`, is the friends' pack and the hom
 
 **Public upstream: on** (Artem, 26.11.2026). The friends' pack is the public pack plus our extras: every public mod,
 and on top of them our own (Almighty and ServerCore on the server, TrueUUID and LAN Server Properties for logins,
-Flashback recording with Sinytra Connector, Essential, Vista with Moonlight and Iris Bonk, MapSyncer, BSL and Solas
+Flashback recording with Sinytra Connector, Essential, Vista with Moonlight and Iris Bonk, BSL and Solas
 shaderpacks). Remote:
 `git remote add upstream https://github.com/zentixua/open-skies.git`. Two public commits are recorded as merged without
 their changes: `bcdf2ce` (the team rules moved here) by `git merge -s ours`, and `ca06b71` (the public switch) by the
