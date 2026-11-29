@@ -8,7 +8,7 @@ a real file, not a symlink); Codex reads it as ~/.codex/AGENTS.md. It stays a sh
 It also keeps Artem's permanent autonomy rule (21.11): agents decide everything inside an approved goal, and a mission
 stops only for an item on the "What needs Artem's word" list; he is told things in plain words (24.11); work needing
 no GPU runs on netcup beside the laptop (25.11); project threads do the work, external executors run only on his
-word, in the cloud unless a task needs the laptop (27.11).
+word, in the cloud unless a task needs the laptop (27.11); netcup's Claude Code updates daily (29.11).
 A rewrite that drops an anchor fails here.
 Run: python3 tools/check_team_rules.py [repo root]
 """
@@ -33,6 +33,7 @@ ANCHORS = [
     ("the GPU queue never idles while work waits", "no work waits behind the GPU queue (Artem, 25.11)"),
     ("**External executors only when Artem says so**", "threads do the work; executors only on Artem's word (Artem, 27.11)"),
     ("**in the cloud by default**", "executor work needing no laptop runs in the cloud (Artem, 27.11)"),
+    ("`claude update` runs daily", "netcup's Claude Code never lags behind: a daily update timer (Artem, 29.11)"),
 ]
 
 

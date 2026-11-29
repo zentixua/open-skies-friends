@@ -5,6 +5,13 @@ Procedures: the `game-servers` skill. Live state (ports in use, settings, golden
 ## netcup
 - 12 vCPU EPYC, 31 GiB, Ubuntu 24.04, no GPU, no sudo; Artem's Docker services are not ours; keep ≥ 4 GB free.
 - The host reboots itself for kernel updates and Crafty servers do not autostart afterwards.
+- Claude Code (one binary for Remote Control and the Almighty game master) updates every day by the standard
+  `claude update`: user units `claude-update.timer` (daily, `Persistent=true`, 10 min after boot) and
+  `claude-update.service` running `~/.local/libexec/claude-update.sh`, which fails when `claude --version` is still
+  behind `npm view @anthropic-ai/claude-code version` after the update; `claude-update-failed.service` (OnFailure)
+  then appends a line to `~/claude-update-FAILED.txt`, and a session that finds that file fixes the updater first.
+  The game master needs no restart: it starts `claude` anew for every turn. Check:
+  `systemctl --user list-timers claude-update.timer` and `journalctl --user -u claude-update`.
 - CPU-rendered incoming clients (vanilla frames, incoming `client-scenario.md` "CPU rendering"): clone in
   `~/incoming-soft`, Java 21 in `~/jdk-21*`; environment `JAVA_HOME=~/jdk-21* ORG_GRADLE_PROJECT_noRecompile=1
   ORG_GRADLE_PROJECT_mcModsDir=run/ci-mods GRADLE_OPTS="-Dorg.gradle.daemon=false -Xmx1200m" INCOMING_SOFT_HEAP=1536m`,
@@ -38,7 +45,7 @@ Procedures: the `game-servers` skill. Live state (ports in use, settings, golden
   to it recreate the container (`docker compose up -d crafty`), which stops every server: stop them first through
   Crafty, then start them again; Crafty does not start them by itself. A changed container address needs
   `tailscale serve --tcp 25571` again.
-- Simple Voice Chat needs one UDP port per server, published in the compose file: 24454 (25565), 24455 (25566), 24456
+- Simple Voice Chat needs one UDP port per server, published in the compose file: 24454 (25565) and 24456
   (25567), each set as `port` in that server's `config/voicechat/voicechat-server.properties`. It cannot share the game
   port: Sable holds UDP there. Check: each server's log says "Voice chat server started at port <its port>".
 - `sysctls: net.ipv4.tcp_notsent_lowat=16384` caps unsent data per game socket at 16 KiB (the host default is
@@ -51,6 +58,15 @@ Procedures: the `game-servers` skill. Live state (ports in use, settings, golden
   `docker exec airstrike_crafty cat /proc/sys/net/ipv4/tcp_notsent_lowat` prints 16384.
 
 ## Crafty play servers
+- One play server, 152.53.87.3:25565 (Crafty "Open Skies"), keeps every map on a shelf: `<server>/maps/<map>/`
+  holds a complete map (world with its `lss-lod` store and `xaeromap.txt`, plus its MapSyncer cache), and
+  `server.properties` `level-name` points at the active one. `~/airstrike-server/bin/maps` (`status`, `list`,
+  `switch <map>`, `reset <map>`, `new <name> <golden>`; README beside it) does every change; a switch keeps the map
+  left behind, a reset restores it from its golden. Each map has its own world seed and Xaero id: clients keep far
+  terrain per address and seed (Voxy, LOD Server Support) and maps per Xaero id, so maps on one address never mix,
+  and a clone of another map gets a new seed and id. The Almighty game master (`~/almighty-gm`, user service `almighty-gm`
+  under its own Claude login, Artem's third account) may run only `maps status|list|switch|reset`, and switches or resets only for ZentixUA.
+  25567 is Artem's separate Silo build server; the play server's `silo` map is a snapshot of it.
 - online-mode=false + TrueUUID (licensed players verified via Mojang, unknown names offline only), whitelist, op only
   ZentixUA; plain offline mode on a public IP is unsafe. A new player gets the right UUID in
   `config/trueuuid-registry.json` (Artem's brother plays with an offline UUID registered there). The Crafty panel is tailnet-only; its admin
