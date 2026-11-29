@@ -324,6 +324,7 @@ Default Options — только у игроков. Его библиотека 
 
 | версия | мод | что изменилось |
 |---|---|---|
+| 0.3.2 | 3.14.1 | Incoming 3.14.1 ([заметки](https://github.com/zentixua/incoming/blob/main/docs/releases/3.14.1.md)). Обновление автоматическое. |
 | 0.3.1 | 3.14.0 | Incoming 3.14.0 ([заметки](https://github.com/zentixua/incoming/blob/main/docs/releases/3.14.0.md)). Обновление автоматическое. |
 | 0.3.0 | 3.13.0 | Теперь это публичная Open Skies плюс наши моды. Новое: Farmer's Delight с Create: Central Kitchen, рюкзаки и хранилища Sophisticated, свой лут у каждого в сундуках (Lootr), спальники Comforts, AppleSkin, подземелья и храмы YUNG's и деревни Towns and Towers (только в новых чанках мира), приваты Open Parties and Claims, голосовой чат Simple Voice Chat (по выбору; на наших серверах заработает после настройки портов), Chunky, Clumps, Better Advancements, Controlling. Новые клавиши: Alt+B — рюкзак, Caps Lock — говорить, ' — приваты. Обновление автоматическое; серверу — после перезапуска. |
 | 0.2.0 | 3.13.0 | Сборка переехала в репозиторий zentixua/open-skies-friends: новый адрес в предстартовой команде экземпляра и новый `Open-Skies.zip` ([переезд](#переезд)). Набор модов тот же; по старому адресу zentixua/open-skies будет публичная сборка. |
