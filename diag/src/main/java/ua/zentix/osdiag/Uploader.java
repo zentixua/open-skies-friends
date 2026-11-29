@@ -19,7 +19,10 @@ import java.nio.file.attribute.BasicFileAttributes;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.zip.Deflater;
@@ -36,6 +39,11 @@ public final class Uploader {
     static final String EXITED = "exited";
     private static final String CLOSED = "closed";
     private static final String UPLOADED = "uploaded";
+    private static final String GIVEN_UP = "given_up";
+    private static final String ATTEMPTS = "attempts";
+    static final String GAME_LOCK = "game.lock";
+    /** Game runs whose exits failed to send a session before it is given up (its large files deleted). */
+    private static final int MAX_RUNS = 3;
     private static final long WAIT_FOR_GAME_S = 300;
 
     private Uploader() {
@@ -50,12 +58,7 @@ public final class Uploader {
         long gamePid = Long.parseLong(args[5]);
         String endedSession = args[6];
         Path base = gameDir.resolve(BASE);
-        try (FileChannel ch = FileChannel.open(base.resolve("upload.lock"), StandardOpenOption.CREATE,
-                StandardOpenOption.WRITE); FileLock lock = ch.tryLock()) {
-            if (lock == null) {
-                log("another upload is running");
-                return;
-            }
+        try {
             if (gamePid != 0) {
                 Optional<ProcessHandle> game = ProcessHandle.of(gamePid);
                 if (game.isPresent()) {
@@ -66,14 +69,56 @@ public final class Uploader {
                     closeSession(gameDir, dir, true);
                 }
             }
-            for (Path dir : sessions(base)) {
-                if (Files.exists(dir.resolve(CLOSED)) && !Files.exists(dir.resolve(UPLOADED))) {
-                    upload(dir, url, key, bytesPerSecond);
+        } catch (Throwable t) {
+            log("closing " + endedSession + " failed: " + t);
+        }
+        try (FileChannel ch = FileChannel.open(base.resolve("upload.lock"), StandardOpenOption.CREATE,
+                StandardOpenOption.WRITE); FileLock lock = ch.tryLock()) {
+            if (lock == null) {
+                log("another upload is running; it takes this session too");
+                return;
+            }
+            // sessions closed while this runs (a game started and ended meanwhile) are taken on the next pass
+            Set<Path> tried = new HashSet<>();
+            for (Path dir = nextPending(base, tried); dir != null; dir = nextPending(base, tried)) {
+                if (gameRunning(base)) {
+                    log("a game is running: the upload waits for its exit");
+                    return;
                 }
+                tried.add(dir);
+                upload(dir, url, key, bytesPerSecond, base);
             }
             prune(base, keep);
         } catch (Throwable t) {
             log("failed: " + t);
+        }
+    }
+
+    private static Path nextPending(Path base, Set<Path> tried) throws IOException {
+        for (Path dir : sessions(base)) {
+            if (Files.exists(dir.resolve(CLOSED)) && !finished(dir) && !tried.contains(dir)) {
+                return dir;
+            }
+        }
+        return null;
+    }
+
+    private static boolean finished(Path dir) {
+        return Files.exists(dir.resolve(UPLOADED)) || Files.exists(dir.resolve(GIVEN_UP));
+    }
+
+    /** A running game holds game.lock for its whole life (Session.start). */
+    static boolean gameRunning(Path base) {
+        try (FileChannel ch = FileChannel.open(base.resolve(GAME_LOCK), StandardOpenOption.CREATE,
+                StandardOpenOption.WRITE)) {
+            FileLock l = ch.tryLock();
+            if (l == null) {
+                return true;
+            }
+            l.release();
+            return false;
+        } catch (IOException e) {
+            return false;
         }
     }
 
@@ -87,15 +132,6 @@ public final class Uploader {
             }
         }
         return closed;
-    }
-
-    static boolean hasUnsent(Path gameDir) throws IOException {
-        for (Path dir : sessions(gameDir.resolve(BASE))) {
-            if (Files.exists(dir.resolve(CLOSED)) && !Files.exists(dir.resolve(UPLOADED))) {
-                return true;
-            }
-        }
-        return false;
     }
 
     /**
@@ -120,46 +156,112 @@ public final class Uploader {
         copy(gameDir.resolve("options.txt"), into);
         copy(gameDir.resolve("config").resolve("iris.properties"), into);
         copyNewer(gameDir.resolve("config"), "glob:incoming-*.toml", 0, into);
-        copyNewer(gameDir, "glob:server.properties", 0, into);
+        copyServerProperties(gameDir.resolve("server.properties"), into);
         Files.writeString(dir.resolve(CLOSED), Instant.now().toString(), StandardCharsets.UTF_8);
     }
 
-    private static void upload(Path dir, String url, String key, long bytesPerSecond) throws IOException {
+    private static void upload(Path dir, String url, String key, long bytesPerSecond, Path base)
+            throws IOException {
         String player = Files.exists(dir.resolve("player"))
                 ? Files.readString(dir.resolve("player"), StandardCharsets.UTF_8).trim() : "";
         String name = (player.isEmpty() ? "" : player + "-") + dir.getFileName() + ".zip";
         name = name.replaceAll("[^A-Za-z0-9._-]", "_");
-        Path zip = dir.resolveSibling(dir.getFileName() + ".zip");
+        Path zip = zipPath(dir);
         if (!Files.exists(zip)) {
             Path part = dir.resolveSibling(dir.getFileName() + ".zip.part");
             zip(dir, part);
             Files.move(part, zip, StandardCopyOption.REPLACE_EXISTING);
         }
         long size = Files.size(zip);
-        for (int attempt = 1; attempt <= 5; attempt++) {
+        for (int attempt = 1; attempt <= 3; attempt++) {
             int code;
             try {
-                code = put(zip, size, url + "/upload/" + name, key, bytesPerSecond);
+                code = put(zip, size, url + "/upload/" + name, key, bytesPerSecond, base);
+            } catch (GameStarted e) {
+                log(name + ": a game started, the upload waits for its exit");
+                return;
             } catch (IOException e) {
                 log(name + " attempt " + attempt + ": " + e);
                 code = -1;
             }
             if (code / 100 == 2) {
                 Files.writeString(dir.resolve(UPLOADED), Instant.now().toString(), StandardCharsets.UTF_8);
-                Files.delete(zip);
+                dropLargeFiles(dir);
                 log(name + " uploaded, " + (size >> 20) + " MB");
                 return;
             }
             if (code == 400 || code == 403 || code == 413) {
-                log(name + " refused: HTTP " + code);
+                giveUp(dir, name + " refused: HTTP " + code);
                 return;
             }
             log(name + " attempt " + attempt + ": HTTP " + code);
-            sleep(30_000L * attempt);
+            if (attempt < 3) {
+                sleep(30_000L * attempt);
+            }
+        }
+        int runs = readInt(dir.resolve(ATTEMPTS)) + 1;
+        Files.writeString(dir.resolve(ATTEMPTS), Integer.toString(runs), StandardCharsets.UTF_8);
+        if (runs >= MAX_RUNS) {
+            giveUp(dir, name + " not sent after " + runs + " game exits");
         }
     }
 
-    private static int put(Path zip, long size, String url, String key, long bytesPerSecond) throws IOException {
+    private static Path zipPath(Path dir) {
+        return dir.resolveSibling(dir.getFileName() + ".zip");
+    }
+
+    /** The server has the data now (or never will): keep only the small text files on the player's disk. */
+    private static void dropLargeFiles(Path dir) throws IOException {
+        Files.deleteIfExists(zipPath(dir));
+        Files.deleteIfExists(dir.resolve("recording.jfr"));
+        Files.deleteIfExists(dir.resolve("files").resolve("debug.log"));
+    }
+
+    private static void giveUp(Path dir, String why) throws IOException {
+        Files.writeString(dir.resolve(GIVEN_UP), why, StandardCharsets.UTF_8);
+        dropLargeFiles(dir);
+        log(why + "; given up");
+    }
+
+    private static int readInt(Path file) {
+        try {
+            return Integer.parseInt(Files.readString(file, StandardCharsets.UTF_8).trim());
+        } catch (IOException | NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    /** server.properties without passwords and secrets (rcon, management server). */
+    private static void copyServerProperties(Path file, Path into) {
+        if (!Files.isRegularFile(file)) {
+            return;
+        }
+        try {
+            StringBuilder b = new StringBuilder();
+            for (String line : Files.readAllLines(file, StandardCharsets.ISO_8859_1)) {
+                String k = line.contains("=") ? line.substring(0, line.indexOf('=')).toLowerCase(Locale.ROOT) : "";
+                if (k.contains("password") || k.contains("secret") || k.contains("token") || k.contains("key")) {
+                    b.append(k).append("=<removed>\n");
+                } else {
+                    b.append(line).append('\n');
+                }
+            }
+            Files.writeString(into.resolve("server.properties"), b.toString(), StandardCharsets.ISO_8859_1);
+        } catch (IOException e) {
+            log("can't copy " + file + ": " + e);
+        }
+    }
+
+    private static final class GameStarted extends IOException {
+        private static final long serialVersionUID = 1L;
+
+        GameStarted() {
+            super("a game started");
+        }
+    }
+
+    private static int put(Path zip, long size, String url, String key, long bytesPerSecond, Path base)
+            throws IOException {
         HttpURLConnection c = (HttpURLConnection) URI.create(url).toURL().openConnection();
         c.setRequestMethod("PUT");
         c.setDoOutput(true);
@@ -176,6 +278,11 @@ public final class Uploader {
             while ((n = in.read(buf)) > 0) {
                 out.write(buf, 0, n);
                 sent += n;
+                // a game started meanwhile: its connection comes first, its exit sends this again
+                if (sent % (4 << 20) < n && gameRunning(base)) {
+                    c.disconnect();
+                    throw new GameStarted();
+                }
                 // paced so a running game (the next session) keeps its connection
                 long due = (long) (sent * 1e9 / bytesPerSecond);
                 long ahead = due - (System.nanoTime() - t0);
@@ -204,11 +311,11 @@ public final class Uploader {
         }
     }
 
-    /** Keeps the newest {@code keep} uploaded sessions; never deletes one that is not uploaded yet. */
+    /** Keeps the newest {@code keep} finished sessions (uploaded or given up); never one still to be sent. */
     private static void prune(Path base, int keep) throws IOException {
         List<Path> uploaded = new ArrayList<>();
         for (Path dir : sessions(base)) {
-            if (Files.exists(dir.resolve(UPLOADED))) {
+            if (finished(dir)) {
                 uploaded.add(dir);
             }
         }

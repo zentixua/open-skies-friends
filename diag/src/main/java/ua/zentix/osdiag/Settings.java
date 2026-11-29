@@ -25,9 +25,9 @@ record Settings(boolean enabled, String uploadUrl, String uploadKey, long jfrMax
                 Boolean.parseBoolean(p.getProperty("enabled", "false").trim()),
                 p.getProperty("upload_url", "").trim(),
                 p.getProperty("upload_key", "").trim(),
-                parseLong(p.getProperty("jfr_max_mb"), 768),
+                parseLong(p.getProperty("jfr_max_mb"), 512),
                 (int) parseLong(p.getProperty("keep_sessions"), 3),
-                parseLong(p.getProperty("upload_kib_per_second"), 2048) * 1024);
+                parseLong(p.getProperty("upload_kib_per_second"), 1024) * 1024);
     }
 
     private static long parseLong(String s, long fallback) {

@@ -2,6 +2,7 @@ package ua.zentix.osdiag;
 
 import net.minecraft.server.MinecraftServer;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.Arrays;
@@ -51,6 +52,16 @@ final class ServerProbe {
             flush(event.getServer());
             windowStart = now;
         }
+    }
+
+    /** A singleplayer world switch starts a new server: the gap between worlds is not a stall. */
+    @SubscribeEvent
+    public void onStopped(ServerStoppedEvent event) {
+        lastStart = 0;
+        tickStart = 0;
+        windowStart = 0;
+        count = 0;
+        maxInterval = 0;
     }
 
     private void flush(MinecraftServer server) {

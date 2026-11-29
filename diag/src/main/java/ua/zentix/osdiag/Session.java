@@ -9,9 +9,13 @@ import java.io.BufferedWriter;
 import java.io.File;
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.time.Duration;
 import java.time.ZoneOffset;
@@ -39,6 +43,8 @@ final class Session {
     private final Map<String, LineWriter> writers = new ConcurrentHashMap<>();
     private final Set<String> failed = ConcurrentHashMap.newKeySet();
     private volatile Recording recording;
+    @SuppressWarnings("unused") // kept reachable: the lock lives as long as the JVM
+    private static FileLock GAME_LOCK_HELD;
 
     private Session(Path gameDir, Path dir, Settings settings, Path modJar) {
         this.gameDir = gameDir;
@@ -51,7 +57,11 @@ final class Session {
         Path base = gameDir.resolve(Uploader.BASE);
         Files.createDirectories(base);
         // Runs that ended without the exit hook (crash, killed process) close now, with the files they left
-        List<Path> pending = Uploader.closeUnfinished(gameDir);
+        Uploader.closeUnfinished(gameDir);
+        // Held until this JVM ends: an Uploader sees a running game by it and leaves the line to the game
+        FileChannel gameLock = FileChannel.open(base.resolve(Uploader.GAME_LOCK), StandardOpenOption.CREATE,
+                StandardOpenOption.WRITE);
+        GAME_LOCK_HELD = gameLock.tryLock();
         String name = "session-" + ZonedDateTime.now(ZoneOffset.UTC).format(NAME) + "-" + side;
         Path dir = base.resolve(name);
         Files.createDirectories(dir);
@@ -60,9 +70,6 @@ final class Session {
         s.startJfr();
         s.startGcLog();
         Runtime.getRuntime().addShutdownHook(new Thread(s::onExit, "osdiag-exit"));
-        if (!pending.isEmpty() || Uploader.hasUnsent(gameDir)) {
-            s.launchUploader(false);
-        }
         OsDiag.LOG.info("Recording to {}", dir);
         return s;
     }
@@ -94,6 +101,10 @@ final class Session {
 
     private void startJfr() {
         try {
+            // The ring's chunk files go to osdiag/ (on disk), not java.io.tmpdir, which is RAM on many Linux systems
+            String repo = gameDir.resolve(Uploader.BASE).resolve("jfr-repository").toAbsolutePath().toString()
+                    .replace('\\', '/');
+            dcmd("jfrConfigure", "repositorypath=\"" + repo + "\"");
             Recording r = new Recording(Configuration.getConfiguration("default"));
             r.setName("osdiag");
             r.setToDisk(true);
@@ -103,6 +114,10 @@ final class Session {
             // Lock and park waits that can stall the render or server thread (default thresholds are 20 ms)
             r.enable("jdk.JavaMonitorEnter").withThreshold(Duration.ofMillis(10)).withStackTrace();
             r.enable("jdk.ThreadPark").withThreshold(Duration.ofMillis(10)).withStackTrace();
+            // Environment variables, system properties and the command line can hold tokens and user paths
+            r.disable("jdk.InitialEnvironmentVariable");
+            r.disable("jdk.InitialSystemProperty");
+            r.disable("jdk.JVMInformation");
             r.start();
             recording = r;
         } catch (Throwable t) {
@@ -114,57 +129,89 @@ final class Session {
         try {
             // The diagnostic command parser splits on spaces; quotes keep a path like ".../Open Skies/..." whole
             String file = dir.resolve("gc.log").toAbsolutePath().toString().replace('\\', '/');
-            ManagementFactory.getPlatformMBeanServer().invoke(
-                    new ObjectName("com.sun.management:type=DiagnosticCommand"), "vmLog",
-                    new Object[]{new String[]{"output=\"" + file + "\"", "output_options=filecount=4,filesize=32m",
-                            "what=gc*=info,safepoint=info", "decorators=utctime,uptimemillis,level,tags"}},
-                    new String[]{String[].class.getName()});
+            dcmd("vmLog", "output=\"" + file + "\"", "output_options=filecount=4,filesize=32m",
+                    "what=gc*=info,safepoint=info", "decorators=utctime,uptimemillis,level,tags");
         } catch (Throwable t) {
             fail("gc-log", t);
         }
     }
 
+    private static void dcmd(String command, String... args) throws Exception {
+        ManagementFactory.getPlatformMBeanServer().invoke(
+                new ObjectName("com.sun.management:type=DiagnosticCommand"), command, new Object[]{args},
+                new String[]{String[].class.getName()});
+    }
+
+    /**
+     * JFR's own exit hook writes recording.jfr (dump on exit); the Uploader waits for this process to end, so the
+     * file is complete before it is read. Stopping the recording here would race that hook.
+     */
     private void onExit() {
-        try {
-            Recording r = recording;
-            if (r != null) {
-                r.stop(); // writes recording.jfr; if JFR's own exit hook ran first, dump-on-exit already wrote it
-            }
-        } catch (Throwable ignored) {
-            // the recorder is already shut down: its dump-on-exit wrote the file
-        }
+        note("exit");
         for (LineWriter w : writers.values()) {
             w.close();
         }
-        note("exit");
         try {
             Files.writeString(dir.resolve(Uploader.EXITED), "", StandardCharsets.UTF_8);
         } catch (IOException ignored) {
             // the Uploader then treats it as a run without a clean exit, which only adds files
         }
-        launchUploader(true);
+        launchUploader();
     }
 
-    /** A detached JVM with only this jar: waits for this process to end, then gathers, zips and uploads. */
-    private void launchUploader(boolean afterExit) {
+    /**
+     * A detached JVM with only this jar: waits for this process to end, then gathers, zips and uploads every closed
+     * session. Nothing uploads while a game runs: a run that ended without this hook is closed at the next start and
+     * sent after that run.
+     */
+    private void launchUploader() {
         if (System.getenv("CI") != null || settings.uploadUrl().isEmpty()) {
             return;
         }
         try {
             String java = ProcessHandle.current().info().command().orElse("java");
+            Path jar = uploaderJar();
             List<String> cmd = new ArrayList<>(List.of(java, "-Xmx128m", "-XX:+UseSerialGC", "-cp",
-                    modJar.toAbsolutePath().toString(), Uploader.class.getName(),
+                    jar.toAbsolutePath().toString(), Uploader.class.getName(),
                     gameDir.toAbsolutePath().toString(), settings.uploadUrl(), settings.uploadKey(),
                     Long.toString(settings.uploadBytesPerSecond()), Integer.toString(settings.keepSessions()),
-                    afterExit ? Long.toString(ProcessHandle.current().pid()) : "0",
+                    Long.toString(ProcessHandle.current().pid()),
                     dir.getFileName().toString()));
             File log = gameDir.resolve(Uploader.BASE).resolve("upload.log").toFile();
-            Process p = new ProcessBuilder(cmd).redirectErrorStream(true)
-                    .redirectOutput(ProcessBuilder.Redirect.appendTo(log)).start();
+            ProcessBuilder pb = new ProcessBuilder(cmd).redirectErrorStream(true)
+                    .redirectOutput(ProcessBuilder.Redirect.appendTo(log));
+            // the game's agents and JVM flags are not the Uploader's
+            pb.environment().remove("JAVA_TOOL_OPTIONS");
+            pb.environment().remove("_JAVA_OPTIONS");
+            pb.environment().remove("JDK_JAVA_OPTIONS");
+            Process p = pb.start();
             p.getOutputStream().close();
         } catch (Throwable t) {
             fail("uploader", t);
         }
+    }
+
+    /**
+     * A copy per game run, so a running Uploader never holds the jar in mods/ open (Windows would block its update)
+     * and never holds the copy the next run writes. Older copies are deleted where no Uploader holds them.
+     */
+    private Path uploaderJar() throws IOException {
+        if (Files.isDirectory(modJar)) {
+            return modJar; // a development run: classes, not a jar
+        }
+        Path base = gameDir.resolve(Uploader.BASE);
+        Path jar = base.resolve("uploader-" + ProcessHandle.current().pid() + ".jar");
+        try (DirectoryStream<Path> old = Files.newDirectoryStream(base, "uploader-*.jar")) {
+            for (Path p : old) {
+                try {
+                    Files.deleteIfExists(p);
+                } catch (IOException held) {
+                    // still in use by an Uploader; the next run deletes it
+                }
+            }
+        }
+        Files.copy(modJar, jar, StandardCopyOption.REPLACE_EXISTING);
+        return jar;
     }
 
     LineWriter writer(String name) {

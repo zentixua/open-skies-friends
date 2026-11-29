@@ -9,4 +9,4 @@ here is deleted.
   sha256 `e5965cab3bb8f515f98d3126318f73ea1f3dc5291c492c69b1f5729361abb6de`.
 - `osdiag-1.0.0.jar`: Open Skies Diagnostics 1.0.0, the friends' pack's own debug recorder (source `diag/`, built
   with `cd diag && ./gradlew build`; README.md, "Отладка"). It has no public release: it stays here.
-  sha256 `17bf76768986dbf3ef62a411e000a0a56ec944ef75bd187d0130f5b7c5a537c4`.
+  sha256 `e30cf345a816f2ed23543423323a712ff8234cea7e0c0b3a4b8f4e87297bff46`.
