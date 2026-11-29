@@ -60,8 +60,8 @@ Procedures: the `game-servers` skill. Live state (ports in use, settings, golden
 ## Crafty play servers
 - One play server, 152.53.87.3:25565 (Crafty "Open Skies"), keeps every map on a shelf: `<server>/maps/<map>/`
   holds a complete map (world with its `lss-lod` store and
-  `xaeromap.txt`; the pack has no MapSyncer, so each map's leftover `server_map_cache` and the tool's stamping of it
-  do nothing), and
+  `xaeromap.txt`; the pack has no MapSyncer, so each map's leftover `server_map_cache` is unused and the tool ignores
+  it), and
   `server.properties` `level-name` points at the active one. `~/airstrike-server/bin/maps` (`status`, `list`,
   `switch <map>`, `reset <map>`, `new <name> <golden>`; README beside it) does every change; a switch keeps the map
   left behind, a reset restores it from its golden. Each map has its own world seed and Xaero id: clients keep far
@@ -82,6 +82,12 @@ Procedures: the `game-servers` skill. Live state (ports in use, settings, golden
   never a permission list. The supervisor reads its flags at start: a flag change needs `systemctl --user restart
   almighty-gm` (only the GM; the game server keeps running).
   25567 is Artem's separate Silo build server; the play server's `silo` map is a snapshot of it.
+- `maps list` marks a map or golden NOT READY when its world lacks `xaeromap.txt`, its `lss-lod` store was built for
+  another block registry (LOD Server Support drops such a store at start and rebuilds it, 10–16 minutes of empty far
+  terrain, measured on the maps), or its feedback gamerules (`sendCommandFeedback`, `commandBlockOutput`,
+  `logAdminCommands`, `showDeathMessages`, `announceAdvancements`, `reducedDebugInfo`) differ from vanilla; switch,
+  reset and new set those gamerules to vanilla and refuse a map without `xaeromap.txt` or with a stale store. The hourly user timer `maps-prep.timer` (`maps prep`) rebuilds stale stores of inactive maps and goldens on
+  the hidden prep server 25572, never on 25565 or the active map, and skips its run while anything else holds 25572.
 - online-mode=false + TrueUUID (licensed players verified via Mojang, unknown names offline only), whitelist, op only
   ZentixUA; plain offline mode on a public IP is unsafe. A new player gets the right UUID in
   `config/trueuuid-registry.json` (Artem's brother plays with an offline UUID registered there). The Crafty panel is tailnet-only; its admin
@@ -90,7 +96,7 @@ Procedures: the `game-servers` skill. Live state (ports in use, settings, golden
   working thread.
 - Golden worlds ship pre-generated chunks plus a prebuilt LSS store (`<world>/lss-lod/`, SQLite, copied with the
   world): Chunky on a prep server, then `/lsslod store backfill start` (never while Chunky runs). The store drops
-  itself on registry drift: re-run backfill. A golden reset bumps .mca header stamps of changed chunks (reset.sh /
+  itself on registry drift; `maps prep` (above) rebuilds it. A golden reset bumps .mca header stamps of changed chunks (reset.sh /
   mark_stale.py), or clients keep blasted LODs.
 - `reset.sh` copies golden before it deletes the played world, then starts a background `--stage` that makes another
   full golden copy for the next reset: on a nearly full netcup disk both fail (a half copy fills the disk under
