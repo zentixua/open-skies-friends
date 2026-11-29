@@ -1,5 +1,7 @@
 # Agent environment (team reference; rules in .claude/rules/team.md)
 
+- Codex reads a generated copy of team.md, `~/.codex/AGENTS.md`.
+- A laptop thread shown offline or silent usually dropped from idling: message it.
 - The laptop auto-mode filter judges each action, case by case. Observed: the lead's relays alone start and resume
   missions, update the plugin and merge plugin PRs; it refuses branch deletion, raising a running mission's budget, `.claude/settings.json`
   and frame pushes, and server actions need Artem's own line: ask for those up front, for the whole scope. A quiet
