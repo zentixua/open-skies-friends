@@ -72,6 +72,10 @@ jobs:
         working-directory: pack
         run: packwiz update --all -y
 
+      - name: Releases stay on releases
+        if: steps.work.outputs.yes == 'true' && env.MODRINTH == 'true'
+        run: python3 tools/update_pack.py stable
+
       - name: New pack version
         id: pack
         if: steps.work.outputs.yes == 'true'

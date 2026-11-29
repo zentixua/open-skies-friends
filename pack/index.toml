@@ -245,7 +245,7 @@ metafile = true
 
 [[files]]
 file = "mods/flashback-neoforge-fixed.pw.toml"
-hash = "bf31b06f2f73a419219bd63f419644997050360fe3da27c5bf75fb148eee70b3"
+hash = "abb9314129fbd64958e4a8a38801963827abed012eedd6b2267e8c2c97301b7a"
 metafile = true
 
 [[files]]
@@ -370,7 +370,7 @@ metafile = true
 
 [[files]]
 file = "mods/moonlight.pw.toml"
-hash = "b14b3d7f88512f23bccca8e2f133e52e84307679b6eba4e818ce13e8f87e503d"
+hash = "f1bfac09f701fe8ac07b10bfc3c811e951611c770cd62b4d8b60eb4ead939ef6"
 metafile = true
 
 [[files]]
@@ -505,7 +505,7 @@ metafile = true
 
 [[files]]
 file = "mods/vista_tv.pw.toml"
-hash = "1f3e71496e7452a8b39ea1ee9988791064f0449c1f3565912cf597786624fd5f"
+hash = "61c43805a4147bbf93863e1c75a67e41732b997154882edb35361f17c5694226"
 metafile = true
 
 [[files]]
