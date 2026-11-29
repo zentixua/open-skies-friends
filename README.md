@@ -32,7 +32,8 @@ cd pack && packwiz mr export      # → Open Skies-<версия>.mrpack
 сборки) он не трогает; файл из `config/` сборки перезаписывает, только когда сборка его меняет.
 
 Новый экземпляр: Prism → «Добавить экземпляр…» → «Импорт» → `Open-Skies.zip` (выпуск выше, артефакт CI
-`open-skies` или `tools/prism_instance.py`). В нём Minecraft и NeoForge из `pack.toml`, 6144 МБ памяти и обычный сборщик мусора G1,
+`open-skies` или `tools/prism_instance.py`). В нём Minecraft и NeoForge из `pack.toml`, 6144 МБ памяти,
+сборщик мусора G1 (общие аргументы Java из настроек Prism экземпляр не берёт),
 `packwiz-installer-bootstrap.jar` в папке игры и команда перед запуском. Первый запуск скачивает моды и спрашивает про
 необязательные: запись (Flashback, Sinytra Connector, Flashback NeoForge Fixed) нужна только тем,
 кто снимает; дальняя прорисовка (Roxy и Voxy) включена, на macOS её выключить (ниже).
