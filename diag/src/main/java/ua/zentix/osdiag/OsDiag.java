@@ -31,6 +31,7 @@ public final class OsDiag {
             Path modJar = ModList.get().getModFileById(ID).getFile().getFilePath();
             boolean client = FMLEnvironment.dist == Dist.CLIENT;
             Session session = Session.start(gameDir, settings, modJar, client ? "client" : "server");
+            HeapWatch.install(session);
             NeoForge.EVENT_BUS.register(new ServerProbe(session));
             if (client) {
                 ClientProbe.register(session);

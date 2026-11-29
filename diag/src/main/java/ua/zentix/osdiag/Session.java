@@ -228,6 +228,10 @@ final class Session {
         return jar;
     }
 
+    Path dir() {
+        return dir;
+    }
+
     LineWriter writer(String name) {
         return writers.computeIfAbsent(name, n -> new LineWriter(dir.resolve(n)));
     }
