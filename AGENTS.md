@@ -34,7 +34,9 @@ the public ones included.
   Chat in Russian, briefly and to the point.
 - **`pack/` on `main` is the live modpack**: players' auto-updating instances (Prism, packwiz-installer before every
   launch) and the dedicated server install it from `main` on their next launch. Only CI-verified changes and jars
-  from published releases go into `main`.
+  from published releases go into `main`. The exception: a jar of Artem's own mod that he hands over before its public
+  release (testing with friends) goes into `jars/` (`jars/README.md`), linked by the commit that added it; once the
+  release is out, the `.pw.toml` switches to it and the jar is deleted.
 - **Updates are automatic** (`.github/workflows/update.yml`, `tools/update_pack.py`): every 3 hours it picks up new
   Incoming and Almighty releases, weekly (Monday 02:41 UTC) all Modrinth mods, as a new patch version with a
   generated README row and English notes. build.yml checks it on branch `pack-update`, then pushes that commit to

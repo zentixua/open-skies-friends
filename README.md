@@ -115,8 +115,11 @@ TrueUUID — он стоит и на сервере, и у каждого игр
 Только на сервере (`side = "server"`, клиентам не нужен и у них не ставится): мост ведущего
 [Almighty](https://github.com/zentixua/almighty), через который Claude ведёт игру на сервере, и
 [ServerCore](https://modrinth.com/mod/servercore) — производительность сервера (настройки ниже).
-Мост Almighty слушает только адрес из `config/almighty-common.toml` с ключом из `config/almighty/token` (устройство —
-[CLAUDE.md](https://github.com/zentixua/almighty/blob/main/CLAUDE.md) в репозитории моста).
+Almighty 1.0 сам отдаёт MCP по адресу `http://127.0.0.1:25650/mcp` (адрес и порт — `config/almighty-common.toml`):
+приложение агента входит по четырёхзначному коду, который подтверждают на сервере командой `/almighty approve <код>`;
+кто что может — `config/almighty/policy.toml` (сервер, обновлённый с 0.4, остаётся на `preset = "private"`).
+Подробно — [руководство Almighty](https://github.com/zentixua/almighty/blob/main/docs/guide/README.ru.md). Сборка
+берёт Almighty 1.0.0 из `jars/` этого репозитория, пока нет его публичного выпуска ([jars/README.md](jars/README.md)).
 
 Subtle Effects (с Fzzy Config и Kotlin for Forge) стоит и на сервере, хотя всё видимое и слышимое он делает у игрока.
 Свои звуки (храп спящих, сердцебиение, капли, шипение костра и другие) он регистрирует в реестре звуков, а в
@@ -324,6 +327,7 @@ Default Options — только у игроков. Его библиотека 
 
 | версия | мод | что изменилось |
 |---|---|---|
+| 0.3.3 | 3.14.1 | Almighty 1.0.0 на сервере ([заметки](https://github.com/zentixua/almighty/blob/main/docs/releases/1.0.0.ru.md)) — ведущий полностью переделан: любое MCP-приложение подключается само по адресу сервера и входит по коду `/almighty approve`, права игроков, зоны и приваты, отмена любой постройки. Игрокам ставить ничего не нужно; серверу — после перезапуска. |
 | 0.3.2 | 3.14.1 | Incoming 3.14.1 ([заметки](https://github.com/zentixua/incoming/blob/main/docs/releases/3.14.1.md)). Обновление автоматическое. |
 | 0.3.1 | 3.14.0 | Incoming 3.14.0 ([заметки](https://github.com/zentixua/incoming/blob/main/docs/releases/3.14.0.md)). Обновление автоматическое. |
 | 0.3.0 | 3.13.0 | Теперь это публичная Open Skies плюс наши моды. Новое: Farmer's Delight с Create: Central Kitchen, рюкзаки и хранилища Sophisticated, свой лут у каждого в сундуках (Lootr), спальники Comforts, AppleSkin, подземелья и храмы YUNG's и деревни Towns and Towers (только в новых чанках мира), приваты Open Parties and Claims, голосовой чат Simple Voice Chat (по выбору; на наших серверах заработает после настройки портов), Chunky, Clumps, Better Advancements, Controlling. Новые клавиши: Alt+B — рюкзак, Caps Lock — говорить, ' — приваты. Обновление автоматическое; серверу — после перезапуска. |
