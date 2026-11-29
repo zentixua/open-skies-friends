@@ -29,6 +29,10 @@ BOOTSTRAP_URL = f"https://github.com/packwiz/packwiz-installer-bootstrap/release
 BOOTSTRAP_SHA256 = "a8fbb24dc604278e97f4688e82d3d91a318b98efc08d5dbfcbcbcab6443d116c"
 # With headroom: measured on the laptop, the game with shaders needs 1.5–2.5 GB of live memory.
 MAX_MEMORY_MB = 6144
+# G1 named explicitly, so a ZGC line in Prism's global Java arguments does not reach the instance: on a 6 GB heap,
+# generational ZGC stalled allocations for up to 4 s and ran at 25–32 fps where G1 on the same machine held 57 fps
+# (friends' game 29.11.2026, Open Skies Diagnostics).
+JVM_ARGS = "-XX:+UseG1GC"
 # Prism components (mmc-pack.json) by [versions] keys in pack.toml, also checked by packwiz-installer.
 COMPONENTS = {"minecraft": "net.minecraft", "neoforge": "net.neoforged"}
 USER_AGENT = "zentixua/open-skies-friends tools/prism_instance.py"
@@ -73,6 +77,8 @@ def main():
         ("PreLaunchCommand", ini_value(command)),
         ("OverrideMemory", "true"),
         ("MaxMemAlloc", str(MAX_MEMORY_MB)),
+        ("OverrideJavaArgs", "true"),
+        ("JvmArgs", ini_value(JVM_ARGS)),
     ])
     components = [{"uid": COMPONENTS[k], "version": versions[k]} for k in ("minecraft", "neoforge") if k in versions]
     components[0]["important"] = True  # Minecraft: Prism does not allow removing it from the instance.

@@ -53,6 +53,10 @@ file = "config/vista-common.toml"
 hash = "8a4fa5d521964de60b53c3e01a41e12fdec91d58eda06d2540b64b4a41586603"
 
 [[files]]
+file = "config/xaero/world-map/client.cfg"
+hash = "6452c7e040f97b345cab778636ebc8f9df67fcd24364a0579678311d80a28931"
+
+[[files]]
 file = "mods/3dskinlayers.pw.toml"
 hash = "2dc498bd8a43a8e02fc9d08fe5846ac17f6eabbecbf38ae39aa7b1f23fe100b0"
 metafile = true
