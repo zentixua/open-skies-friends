@@ -36,6 +36,7 @@ import java.util.concurrent.ConcurrentHashMap;
 final class Session {
     private static final DateTimeFormatter NAME = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss", Locale.ROOT);
 
+    private final String side;
     private final Path gameDir;
     private final Path dir;
     private final Settings settings;
@@ -46,7 +47,8 @@ final class Session {
     @SuppressWarnings("unused") // kept reachable: the lock lives as long as the JVM
     private static FileLock GAME_LOCK_HELD;
 
-    private Session(Path gameDir, Path dir, Settings settings, Path modJar) {
+    private Session(Path gameDir, Path dir, Settings settings, Path modJar, String side) {
+        this.side = side;
         this.gameDir = gameDir;
         this.dir = dir;
         this.settings = settings;
@@ -58,6 +60,9 @@ final class Session {
         Files.createDirectories(base);
         // Runs that ended without the exit hook (crash, killed process) close now, with the files they left
         Uploader.closeUnfinished(gameDir);
+        // One bound for every way a run can end: orphaned JFR rings join their sessions, only the newest unsent
+        // sessions keep their large files
+        Uploader.housekeep(base);
         // Held until this JVM ends: an Uploader sees a running game by it and leaves the line to the game
         FileChannel gameLock = FileChannel.open(base.resolve(Uploader.GAME_LOCK), StandardOpenOption.CREATE,
                 StandardOpenOption.WRITE);
@@ -65,7 +70,7 @@ final class Session {
         String name = "session-" + ZonedDateTime.now(ZoneOffset.UTC).format(NAME) + "-" + side;
         Path dir = base.resolve(name);
         Files.createDirectories(dir);
-        Session s = new Session(gameDir, dir, settings, modJar);
+        Session s = new Session(gameDir, dir, settings, modJar, side);
         s.writeInfo(side);
         s.startJfr();
         s.startGcLog();
@@ -90,8 +95,9 @@ final class Session {
         if (os instanceof com.sun.management.OperatingSystemMXBean sun) {
             b.append("ram_mb=").append(sun.getTotalMemorySize() >> 20).append('\n');
         }
-        b.append("jvm_args=").append(String.join(" ", ManagementFactory.getRuntimeMXBean().getInputArguments()))
-                .append('\n');
+        // memory and GC flags only: other arguments can carry paths and -D values
+        b.append("jvm_flags=").append(String.join(" ", ManagementFactory.getRuntimeMXBean().getInputArguments()
+                .stream().filter(a -> a.startsWith("-X")).toList())).append('\n');
         b.append("\n[mods]\n");
         for (var mod : ModList.get().getMods()) {
             b.append(mod.getModId()).append(' ').append(mod.getVersion()).append('\n');
@@ -102,9 +108,13 @@ final class Session {
     private void startJfr() {
         try {
             // The ring's chunk files go to osdiag/ (on disk), not java.io.tmpdir, which is RAM on many Linux systems
-            String repo = gameDir.resolve(Uploader.BASE).resolve("jfr-repository").toAbsolutePath().toString()
-                    .replace('\\', '/');
-            dcmd("jfrConfigure", "repositorypath=\"" + repo + "\"");
+            try {
+                String repo = gameDir.resolve(Uploader.BASE).resolve(Uploader.JFR_REPOSITORY).toAbsolutePath()
+                        .toString().replace('\\', '/');
+                dcmd("jfrConfigure", "repositorypath=\"" + repo + "\"");
+            } catch (Throwable t) {
+                fail("jfr-repository", t); // records in the default repository instead
+            }
             Recording r = new Recording(Configuration.getConfiguration("default"));
             r.setName("osdiag");
             r.setToDisk(true);
@@ -118,6 +128,10 @@ final class Session {
             r.disable("jdk.InitialEnvironmentVariable");
             r.disable("jdk.InitialSystemProperty");
             r.disable("jdk.JVMInformation");
+            // every process on the machine with its command line, native library and recording paths
+            r.disable("jdk.SystemProcess");
+            r.disable("jdk.NativeLibrary");
+            r.disable("jdk.ActiveRecording");
             r.start();
             recording = r;
         } catch (Throwable t) {
@@ -176,7 +190,7 @@ final class Session {
                     gameDir.toAbsolutePath().toString(), settings.uploadUrl(), settings.uploadKey(),
                     Long.toString(settings.uploadBytesPerSecond()), Integer.toString(settings.keepSessions()),
                     Long.toString(ProcessHandle.current().pid()),
-                    dir.getFileName().toString()));
+                    dir.getFileName().toString(), side));
             File log = gameDir.resolve(Uploader.BASE).resolve("upload.log").toFile();
             ProcessBuilder pb = new ProcessBuilder(cmd).redirectErrorStream(true)
                     .redirectOutput(ProcessBuilder.Redirect.appendTo(log));
