@@ -12,7 +12,7 @@ below. Rewrite a fact here when it changes; no history.
 - **Who works** (Artem, 27.11, permanent): by default all work runs in the claude.ai project threads (main account).
   **External executors only when Artem says so** (e.g. low quota); then hand off freely: claude2 and
   Codex through `delegate` / `mission` (`laptop-agents:delegate-agents`), **in the cloud by default**, the
-  laptop only when needed (skill: "Where it runs"). **Codex: off** (Artem, 24.11): claude2 also takes every Codex role
+  laptop only for GPU steps. **Codex: off** (Artem, 24.11): claude2 also takes every Codex role
   (code, release audit, review in a fresh same-effort session); `delegate`/`mission` refuse codex. Deleting
   this sentence brings Codex back. `delegate claude` (main account) only by his word.
   The lead hands the goal (brief or MISSION.md); the executor owns it and finishes alone (plan, code, checks, review,
@@ -61,14 +61,13 @@ him (no decision card): it decides and tells him after. A mission's PR comments 
 thread cannot be reached, the laptop session leads its own missions and merges what their MISSION.md allows.
 
 ## Machines
-- **Laptop zentixua-pc** (RTX 4060, 32 GB): GPU work (shader-pack, Voxy/DH frames, frame cost) only through
-  incoming `gpu_lease.sh` / `laptop_job.sh --gpu --wait`, never while Artem plays; vanilla frames: a free shared GPU
-  slot, else the CPU at once (`soft_gl.sh`), never the GPU queue. Repos in
-  `/mnt/data/projects/`; the shared checkout `incoming` stays on `main` (fast-forwarded by delegate/mission): work
-  in worktrees from `origin/main`. Agent units share `agents.slice` (memory cap); temp in `$TMPDIR`, not `/tmp`.
-  Never delete: `mod/run/newisle-*`, `mod/run/scenario`, `mod/run/film-war`, `release-media/music`,
+- **Laptop zentixua-pc** (RTX 4060, 32 GB) **only where a real GPU is the measurement or the product** (Artem,
+  29.11): frame cost, frames and clips with shaders or Voxy. Everything else (agents, code, builds, GameTest, servers,
+  CPU frames) runs in the cloud or on netcup. His own use wins: GPU steps go through incoming `laptop_job.sh --gpu
+  --wait` (waits while he plays) and leave the laptop idle. Repos in `/mnt/data/projects/`, worktrees from `origin/main`, temp in
+  `$TMPDIR`. Never delete: `mod/run/newisle-*`, `mod/run/scenario`, `mod/run/film-war`, `release-media/music`,
   `tools/.trailer-cache`, `newisle-laptop.json`, `wt-*` and `mod/run/agents/*` (until his word).
-- **netcup** (12 vCPU, 31 GB, no GPU, no sudo; `ssh vps`, user ubuntu): game servers and, from the laptop, all work needing no GPU
+- **netcup** (12 vCPU, 31 GB, no GPU, no sudo; `ssh vps`, user ubuntu): game servers and all work needing no GPU
   (probes, builds, GameTest, CPU checks; how: `docs/team/servers.md`) run there (Artem, 25.11): the GPU queue
   never idles while work waits. Leave the host ≥ 4 GB free, never touch its services; `claude update` runs daily.
 - **Cloud sessions** (threads, executors): code, git, PRs, builds, GameTest. `/mnt/project-files` (claude.ai
