@@ -43,7 +43,9 @@ the public ones included.
   `main` and releases it; no PR or review round (there is no authored code). A failed update opens the issue
   "Automatic pack update failed". Do not open pack PRs for a mod release; to get one in at once, run `update`
   manually. Pinned mods stay out: Voxy and Roxy (below) and Create, Sable, Create Aeronautics and Immersive Aircraft, which
-  Incoming's and Almighty's GameTests pin; update those by hand in a PR together with the mods' dev pins.
+  Incoming's and Almighty's GameTests pin; update those by hand in a PR together with the mods' dev pins. A mod on a
+  release never moves to a beta or alpha (`update_pack.py stable`): Sodium pairs with Iris, and a Sodium build Iris does
+  not support yet breaks shaders.
 - Keep the modpack clean and reliable: standard mechanisms, no workarounds; other mods' settings stay at their
   defaults, and every file in `config/` needs a reason in README.md. Add a required mod only on Artem's instruction.
 - Bump `version` in `pack.toml` for every change to the modpack's composition, and add a row to README.md's version

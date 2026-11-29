@@ -18,8 +18,9 @@ file not hosted on Modrinth before submitting, and the version is withheld until
 project's code is a product of AI output" or "any element of the project's page such as description or publishing
 relies on generative AI", and forbid gallery, icon or description images "created or derived from generative AI
 output". The pack's own files and these texts were written with Claude's help, so the disclosure applies. The store images are therefore
-in-game frames only: [icon-ingame.png](../media/icon-ingame.png) (a crop of the airship frame) as the icon and
-[banner-store.jpg](../media/banner-store.jpg) (the banner's frame without the wordmark) at the top of the description.
+in-game frames only: [icon-ingame.png](../media/icon-ingame.png) and
+[banner-store.jpg](../media/banner-store.jpg), plain crops of the pack's own Incoming strike frame (the gallery's
+`strike.jpg`), as the icon and at the top of the description.
 The pixel icon and wordmark were placed cell by cell in code written with AI assistance ([../media/src](../media/src)),
 which a moderator could read as "derived from generative AI output": they stay on GitHub. Weapons content is not a rule issue on either store: Modrinth and CurseForge host similar
 mods (HBM's Nuclear Tech, ICBM, Warium, Superb Warfare); the page keeps real-world politics out.
@@ -84,7 +85,7 @@ is on CurseForge with distribution allowed.
 
 | File | License | Modrinth | CurseForge | Source |
 |---|---|---|---|---|
-| Incoming 3.13.0 | GPL-3.0-only (the owner's mod) | after Incoming is on Modrinth, or declared "Your project" | no: not on CurseForge | [releases](https://github.com/zentixua/incoming/releases) |
+| Incoming 3.14.1 | GPL-3.0-only (the owner's mod) | after Incoming is on Modrinth, or declared "Your project" | no: not on CurseForge | [releases](https://github.com/zentixua/incoming/releases) |
 | Voxy 0.2.16-beta+1.21.11 | All Rights Reserved; modpacks allowed "as long as you link the mod back to this page and the version used is avaible on this modrinth mod page. (i.e. please do not use or include unofficial backports or versions)". The pack links that official file unmodified; Roxy runs it on 1.21.1, which a moderator may ask about | yes (Modrinth CDN, credited) | no: link-back condition, no CurseForge page | [modrinth.com/mod/voxy](https://modrinth.com/mod/voxy) |
 | Roxy, LOD Server Support | MIT | yes | no Voxy, no use (LOD Server Support's 1.21.1 file there unverified) | [Roxy](https://modrinth.com/mod/roxy), [LSS](https://modrinth.com/mod/lod-server-support) |
 | Create Aeronautics (bundled) 1.3.2 | code MIT, assets All Rights Reserved | yes (Modrinth CDN) | unverified: a CurseForge project exists, this file not confirmed | [source](https://github.com/Creators-of-Aeronautics/Simulated-Project) |
