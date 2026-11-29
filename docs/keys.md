@@ -33,4 +33,5 @@ controller). CI checks this on every change (`tools/check_keys.py`).
 | Alt+C, Alt+Z, Alt+X | backpack: its inventory upgrades, toggle upgrades 1 and 2 (Sophisticated Backpacks) |
 | Caps Lock, Alt+V, Alt+M | push to talk, voice chat menu (mute, groups, settings inside), mute (Simple Voice Chat) |
 | ' | Open Parties and Claims menu |
+| Alt+T (hold) | talk to the game master by voice (Almighty) |
 

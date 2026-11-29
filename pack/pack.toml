@@ -1,12 +1,12 @@
 name = "Open Skies"
 author = "zentixua"
-version = "0.3.7"
+version = "0.3.8"
 pack-format = "packwiz:1.1.0"
 
 [index]
 file = "index.toml"
 hash-format = "sha256"
-hash = "2ec6831bdbb9d5417a493dc85d561446383b4cc7843f72a74fe547e06601d349"
+hash = "4e687c9085dcec709160627fe2732bc5d7bd2295b969835ec67b17fd7d9d28d7"
 
 [versions]
 minecraft = "1.21.1"
