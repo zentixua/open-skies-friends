@@ -1,5 +1,5 @@
-# Keep the pack current without anyone asking: new Incoming and Almighty releases are picked up every 3 hours,
-# Modrinth mods weekly at night. The update is a new pack version committed to branch pack-update and checked by
+# Keep the pack current without anyone asking: every 3 hours new Incoming and Almighty releases and every Modrinth
+# mod's latest version (Artem: the pack is always on the latest versions). The update is a new pack version committed to branch pack-update and checked by
 # build.yml there (fresh index, NeoForge ranges, server, client and Flashback recording from scratch); only that
 # checked commit goes to main and is released (build.yml, job "В main"). Pinned mods (Voxy and Roxy, and Create, Sable,
 # Create Aeronautics and Immersive Aircraft, which Incoming and Almighty test against) are updated by people.
@@ -8,13 +8,12 @@ name: update
 on:
   schedule:
     - cron: '17 */3 * * *'
-    - cron: '41 2 * * 1'
   workflow_dispatch:
     inputs:
       modrinth:
         description: Also update Modrinth mods
         type: boolean
-        default: false
+        default: true
 
 concurrency:
   group: update
@@ -31,7 +30,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      MODRINTH: ${{ github.event.schedule == '41 2 * * 1' || inputs.modrinth == true }}
+      MODRINTH: ${{ github.event_name == 'schedule' || inputs.modrinth == true }}
     steps:
       - uses: actions/checkout@v5
         with:

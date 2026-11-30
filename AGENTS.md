@@ -20,12 +20,12 @@ their changes: `bcdf2ce` (the team rules moved here) by `git merge -s ours`, and
 0.3.0 merge, which took only its new mods and kept everything else of ours. Later public changes come by PR: merge
 `upstream/main`, keep this repository's README, AGENTS.md, CI and tools, version line and friends-only mods and
 configs. Take new public mods (with their keys in `keybindings.txt` and a README row) and public removals of public
-mods; never a removal of ours. A shared `.pw.toml` in conflict keeps ours (the weekly update), then `packwiz refresh`.
+mods; never a removal of ours. A shared `.pw.toml` in conflict keeps ours (the automatic update), then `packwiz refresh`.
 A new public config is taken unless it changes a setting of ours (the public `voxy-config.json`, Voxy distance 12, was
 left out in 0.3.0 for that reason). **Upstream PRs merge with a merge commit, never squash or rebase**: a squashed
 merge loses the recorded join, and the next upstream merge would delete every friends-only mod and file. Files that
 exist only for the public pack (`CHANGELOG.md`, `LICENSE`, `tools/check_sources.py`, `docs/` outside `docs/team` and
-`docs/releases`) come along unchanged and are not used here. The weekly update keeps updating every Modrinth mod,
+`docs/releases`) come along unchanged and are not used here. The automatic update keeps updating every Modrinth mod,
 the public ones included.
 
 ## People and rules
@@ -41,7 +41,8 @@ the public ones included.
   `diag/` byte for byte (`cd diag && ./gradlew build`). Its uploads land on netcup (`diag-receiver.service`, port 25580,
   inbox `~/diag-inbox/`).
 - **Updates are automatic** (`.github/workflows/update.yml`, `tools/update_pack.py`): every 3 hours it picks up new
-  Incoming and Almighty releases, weekly (Monday 02:41 UTC) all Modrinth mods, as a new patch version with a
+  Incoming and Almighty releases and every Modrinth mod's latest version (Artem, 30.11: both packs always on the latest
+  versions), as a new patch version with a
   generated README row and English notes. build.yml checks it on branch `pack-update`, then pushes that commit to
   `main` and releases it; no PR or review round (there is no authored code). A failed update opens the issue
   "Automatic pack update failed". Do not open pack PRs for a mod release; to get one in at once, run `update`
