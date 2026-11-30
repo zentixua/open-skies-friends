@@ -17,6 +17,10 @@ file = "config/fml.toml"
 hash = "7e79c658ce584a820859031f4b2c728bc81253f529d6fb2829a71c26fd23199d"
 
 [[files]]
+file = "config/mapsyncer-server.toml"
+hash = "35c9a015174e6b42d276e2dca2c5cd84c8a40840df6aecb638fc1cb685ec04fc"
+
+[[files]]
 file = "config/moreculling.toml"
 hash = "2704aa71d40b744fa4f4ac0bd37cbb787dbf50d8404015ac5ae331245f95afb9"
 
@@ -351,6 +355,11 @@ metafile = true
 [[files]]
 file = "mods/man-of-many-planes.pw.toml"
 hash = "cb3339242a641dcc82c446ac5ea5da84d6f40f023cea5da617044d3f3f2ab9a5"
+metafile = true
+
+[[files]]
+file = "mods/mapsyncer-for-xaeroworldmap.pw.toml"
+hash = "e5ac4d96c1a92723a60bc3cc6af50e92bfde12cd2f26c037bfa78c92f54661e3"
 metafile = true
 
 [[files]]

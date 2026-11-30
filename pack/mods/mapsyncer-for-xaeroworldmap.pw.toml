@@ -1,0 +1,9 @@
+name = "MapSyncer-for-XaeroWorldmap"
+filename = "mapsyncer-1.0.4beta2-neoforge-1.21.jar"
+side = "both"
+pin = true
+
+[download]
+url = "https://github.com/RuoChennn/MapSyncer-for-XaeroWorldmap/releases/download/1.0.4beta2/mapsyncer-1.0.4beta2-neoforge-1.21.jar"
+hash-format = "sha512"
+hash = "74f33e9e1a3ecb14ae7142de39feeb728659aa769c1a3481a862abf6b11fa2854aeca1552baff14e9c63ce553403120bfa53aa7074c12a66369215990346ae85"
