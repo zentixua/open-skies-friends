@@ -60,16 +60,21 @@ Procedures: the `game-servers` skill. Live state (ports in use, settings, golden
 ## Crafty play servers
 - One play server, 152.53.87.3:25565 (Crafty "Open Skies"), keeps every map on a shelf: `<server>/maps/<map>/`
   holds a complete map (world with its `lss-lod` store and
-  `xaeromap.txt`; the pack has no MapSyncer, so each map's leftover `server_map_cache` is unused and the tool ignores
-  it), and
+  `xaeromap.txt`, plus its MapSyncer tiles in `server_map_cache`), and
   `server.properties` `level-name` points at the active one. `~/airstrike-server/bin/maps` (`status`, `list`,
   `switch <map>`, `reset <map>`, `new <name> <golden>`; README beside it) does every change; a switch keeps the map
   left behind, a reset restores it from its golden. Each map has its own world seed and Xaero id: clients keep far
   terrain per address and seed (Voxy, LOD Server Support) and maps per Xaero id, so maps on one address never mix,
   and a clone of another map gets a new seed and id.
-  `maps list` marks each map ready or NOT READY. A map's `server_map_cache` (MapSyncer) is a real folder of its own:
-  with a symlink MapSyncer syncs 0 tiles. LOD Server Support drops a map's LOD store when the block registry
-  changes (a pack update), so the hourly user timer `maps-prep.timer` rebuilds stale inactive maps and goldens on the
+  `maps list` marks each map ready or NOT READY. The pack has MapSyncer 1.0.4beta2 again (30.11; 1.0.3 was removed
+  29.11 for 6 GB client heaps, which 1.0.4 fixes): players get the whole server map on M. 25565's
+  `config/mapsyncer-server.toml` needs `incrementalUpdateMode = "SCHEDULED"` (with `DISABLED`, 1.0.4 sends nothing
+  on join); MapSyncer regenerates changed regions at 25565's start, daily at 04:00 and on `mapsyncer generate`.
+  A map's `server_map_cache` is a real folder of its own (with a symlink MapSyncer syncs 0 tiles); the active
+  map's cache sits in the server root. A switch stamps one tile, not all, so it does not make every client
+  download the whole map again. A map or golden whose cache was not made by the pack's MapSyncer is NOT READY. LOD Server Support drops a map's LOD store when the block registry
+  changes (a pack update), so the hourly user timer `maps-prep.timer` rebuilds stale inactive maps and goldens (LOD
+  store, MapSyncer tiles) on the
   prep server 25572, never on 25565 or the active map; the active map rebuilds its LODs at its own restart (about
   10–16 min). `maps` keeps the feedback gamerules (`sendCommandFeedback`, `commandBlockOutput`, …) at vanilla
   defaults on every map and golden.
