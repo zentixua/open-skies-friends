@@ -1,0 +1,4 @@
+[incremental_update]
+# Without a mode MapSyncer 1.0.4 sends no map on join. SCHEDULED: the server refreshes changed regions daily at 04:00
+# off the server thread, and a joining player gets regions newer than their own copy.
+incrementalUpdateMode = "SCHEDULED"
