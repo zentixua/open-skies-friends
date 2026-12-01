@@ -9,7 +9,8 @@ It also keeps Artem's permanent autonomy rule (21.11): agents decide everything 
 stops only for an item on the "What needs Artem's word" list; he is told things in plain words (24.11); work needing
 no GPU runs on netcup beside the laptop (25.11); project threads do the work, external executors run only on his
 word, in the cloud unless a task needs the laptop (27.11); netcup's Claude Code updates daily (29.11); the laptop serves only work where its GPU is
-the measurement or the product, and Artem's own use wins (29.11); agents keep default permissions (29.11); rules are principles first (29.11).
+the measurement or the product, and Artem's own use wins (29.11); agents keep default permissions (29.11); rules are principles first (29.11); the main account only
+coordinates, task work runs on the other accounts' executors (01.12).
 A rewrite that drops an anchor fails here.
 Run: python3 tools/check_team_rules.py [repo root]
 """
@@ -37,6 +38,7 @@ ANCHORS = [
     ("**only where a real GPU is the measurement or the product**", "the laptop serves only GPU measurements and shader/Voxy frames (Artem, 29.11)"),
     ("**Trust the defaults** (Artem, 29.11, permanent)", "agents keep their tools' default permissions, no lists of ours (Artem, 29.11)"),
     ("`claude update` runs daily", "netcup's Claude Code never lags behind: a daily update timer (Artem, 29.11)"),
+    ("**Main account: coordination only**", "the main account's quota is the lead's; task work runs on other accounts' executors (Artem, 01.12)"),
     ("**Principles first** (Artem, 29.11, permanent", "rules are principles plus non-obvious exceptions; a step applies only where its reason does (Artem, 29.11)"),
 ]
 
