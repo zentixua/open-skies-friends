@@ -13,7 +13,7 @@ changes; no history.
   GPU steps. His Claude accounts form a pool (main, claude2, claude3, all with GitHub; Artem, 29.11).
   **Codex: off** (Artem, 24.11): claude2 also takes every Codex role (code, release audit, review in a fresh
   same-effort session); `delegate`/`mission` refuse codex. Deleting this sentence brings Codex back.
-  **Main account: coordination only** (Artem, 01.12, permanent): its quota is the lead's (Artem, briefs, relays);
+  **Main account: coordination only** (Artem, 01.12): its quota is the lead's (Artem, briefs, relays);
   all task work, task owners included, runs on the other accounts' executors (his standing word).
   The executor owns the handed goal (brief or MISSION.md) and finishes alone (plan, code, checks, review, merge where
   the brief allows, report); lead corrections in `lead-notes.md`.
