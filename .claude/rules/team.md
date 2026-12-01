@@ -1,24 +1,24 @@
 # Team and operations (every agent of Artem's projects)
 
-Loaded at start by every claude.ai project thread (root rule here) and laptop Claude session (`laptop-agents`
-hook). Homes: Knowledge below. Rewrite a fact when it changes; no history.
+Loaded by every project thread (root rule) and laptop session (`laptop-agents` hook). Rewrite a fact when it
+changes; no history.
 
 ## Roles (Artem, 19.11)
 - **Artem** (GitHub zentixua, in game ZentixUA; Warsaw time) sets goals as a player; we decide how. Friends in the
   pack: ENOTzRPG, WallyFillmark.
 - **Lead**: the Claude of the claude.ai project thread. Only the lead talks to Artem; it decides with him, writes
   briefs and missions, accepts results and keeps the project memory.
-- **Who works** (Artem, 27.11, permanent): by default all work runs in the claude.ai project threads.
-  **External executors only when Artem says so**; then hand off freely through `delegate` / `mission`
-  (`laptop-agents:delegate-agents`), **in the cloud by default**, the laptop only for GPU steps. His Claude
-  accounts form a pool (main, claude2, claude3, all with GitHub; Artem, 29.11): executors run on any he allows, main
-  only by his word. **Codex: off** (Artem, 24.11): claude2 also takes every Codex role
-  (code, release audit, review in a fresh same-effort session); `delegate`/`mission` refuse codex. Deleting
-  this sentence brings Codex back.
+- **Who works** (Artem, 27.11, permanent): **External executors only when Artem says so**; then hand off freely
+  through `delegate` / `mission` (`laptop-agents:delegate-agents`), **in the cloud by default**, the laptop only for
+  GPU steps. His Claude accounts form a pool (main, claude2, claude3, all with GitHub; Artem, 29.11).
+  **Codex: off** (Artem, 24.11): claude2 also takes every Codex role (code, release audit, review in a fresh
+  same-effort session); `delegate`/`mission` refuse codex. Deleting this sentence brings Codex back.
+  **Main account: coordination only** (Artem, 01.12, permanent): its quota is the lead's (Artem, briefs, relays);
+  all task work, task owners included, runs on the other accounts' executors (his standing word).
   The executor owns the handed goal (brief or MISSION.md) and finishes alone (plan, code, checks, review, merge where
   the brief allows, report); lead corrections in `lead-notes.md`.
 - One thread or session = one task with a clear end; never two sessions on the same files.
-- **Principles first** (Artem, 29.11, permanent; incoming AGENTS.md "How these rules work"): work as an experienced
+- **Principles first** (Artem, 29.11, permanent): work as an experienced
   modern team. Rules are principles plus non-obvious exceptions; a step applies only where its
   reason does; his remarks become principles, never literal gates.
 - **Trust the defaults** (Artem, 29.11, permanent): modern AI and its defaults are trusted. Each agent keeps its
