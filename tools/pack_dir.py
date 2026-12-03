@@ -12,21 +12,55 @@ packwiz-installer): disabled ones become `<file>.disabled`, as Prism installs th
 enables all of them. The index must be fresh (metafile hashes are checked, as in CI: `packwiz refresh`).
 Downloads are cached by hash (default: run/pack-cache) and are not downloaded again. The directory must be new
 or have no mods/: do not mix with an earlier set of mods.
-It also writes essential/essential-loader.properties with autoUpdate=false, so Essential's update prompt cannot hang headless clients.
+Mods in EXCLUDED_MODS (matched by mod id from the jar's META-INF/neoforge.mods.toml, not by file name) are left out
+of the copy: they change nothing on screen or in sound and can block a headless start. This tool builds capture and
+check copies only (frames, takes, clips), never a directory people play in, so the exclusion is always on.
 """
 import argparse
 import hashlib
 import http.client
+import io
 import os
 import shutil
 import sys
 import time
 import tomllib
 import urllib.request
+import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PACK = os.path.join(ROOT, "pack")
 USER_AGENT = "zentixua/open-skies-friends tools/pack_dir.py"
+
+
+# Mod id → why the copy goes without it. Add only mods verified to be screen- and sound-neutral that can block a
+# headless start (account/update/telemetry-only); when unsure, keep the mod.
+EXCLUDED_MODS = {
+    "essential": "Essential: its update/login prompt blocks a headless start",
+}
+
+
+def mod_ids(jar):
+    """Mod ids of a jar: its neoforge.mods.toml, else (a loader jar such as Essential) those of its nested jars."""
+    ids = set()
+    with zipfile.ZipFile(jar) as z:
+        def read(zf, name):
+            try:
+                data = tomllib.loads(zf.read(name).decode("utf-8", "replace"))
+            except (KeyError, tomllib.TOMLDecodeError):
+                return None
+            return {m["modId"] for m in data.get("mods", []) if "modId" in m}
+        found = read(z, "META-INF/neoforge.mods.toml")
+        if found is not None:
+            return found
+        for name in z.namelist():
+            if name.endswith(".jar"):
+                try:
+                    with zipfile.ZipFile(io.BytesIO(z.read(name))) as nested:
+                        ids |= read(nested, "META-INF/neoforge.mods.toml") or set()
+                except zipfile.BadZipFile:
+                    pass
+    return ids
 
 
 def digest(path, algo):
@@ -72,19 +106,6 @@ def fetch(name, download, cache):
     return cached
 
 
-def disable_essential_update(dest):
-    """Essential's update prompt blocks headless clients: set autoUpdate=false, keeping other keys of an existing file."""
-    path = os.path.join(dest, "essential", "essential-loader.properties")
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    lines = []
-    if os.path.isfile(path):
-        with open(path, encoding="utf-8") as f:
-            lines = [l.rstrip("\r\n") for l in f if not l.split("=", 1)[0].strip() == "autoUpdate"]
-    lines.append("autoUpdate=false")
-    with open(path, "w", encoding="utf-8") as f:
-        f.write("\n".join(lines) + "\n")
-
-
 def main():
     ap = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     ap.add_argument("dir", help="game directory (new)")
@@ -105,7 +126,7 @@ def main():
     print(f"{pack['name']} {pack['version']}: " + ", ".join(f"{k} {v}" for k, v in pack["versions"].items()))
 
     os.makedirs(a.cache, exist_ok=True)
-    on, off, files = [], [], 0
+    on, off, files, skipped = [], [], 0, []
     for entry in index["files"]:
         src = inside(PACK, entry["file"])
         if digest(src, entry.get("hash-format", index["hash-format"])) != entry["hash"]:
@@ -124,11 +145,16 @@ def main():
         option = meta.get("option", {})
         enabled = a.optional or not option.get("optional", False) or option.get("default", False)
         out = inside(dest, rel if enabled else rel + ".disabled")
+        jar = fetch(meta["name"], meta["download"], a.cache)
+        if rel.startswith("mods" + os.sep) and (hit := mod_ids(jar) & EXCLUDED_MODS.keys()):
+            skipped.append(f"{meta['filename']} ({EXCLUDED_MODS[sorted(hit)[0]]})")
+            continue
         os.makedirs(os.path.dirname(out), exist_ok=True)
-        shutil.copyfile(fetch(meta["name"], meta["download"], a.cache), out)
+        shutil.copyfile(jar, out)
         (on if enabled else off).append(meta["filename"])
-    disable_essential_update(dest)
     print(f"enabled {len(on)}, disabled {len(off)}{': ' + ', '.join(off) if off else ''}; files copied as is {files} → {dest}")
+    for line in skipped:
+        print(f"left out: {line}")
 
 
 if __name__ == "__main__":
