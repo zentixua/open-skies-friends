@@ -17,11 +17,10 @@
   allow rule. Agent writes to `.claude/settings.json` are blocked as self-modification even after Artem's «да»: send
   him the exact text and the GitHub edit link. A "safety check separate from auto mode" block is an API filter on that
   conversation: continue in a fresh thread.
-- Cloud threads cannot delete GitHub branches (proxy 403, no MCP tool); a netcup session with `gh` can
+- Cloud threads cannot delete GitHub branches (proxy 403); a netcup session with `gh` can
   (`gh api -X DELETE repos/zentixua/<repo>/git/refs/heads/<branch>`) after Artem's line. Merged heads auto-delete.
 - Through the cloud proxy, wait for a release jar with a GET (`curl -fsSL -o …`) or the run status, never `curl -I`
-  (HEAD loops on the redirect). The GitHub MCP has no create-release tool; cloud sessions get 403 editing releases
-  and repo settings.
+  (HEAD loops on the redirect). Cloud sessions get 403 editing releases and repo settings.
 - Keep the `incoming` plugin (marketplace `zentixua-incoming`) enabled on Artem's claude.ai account: a repo marketplace
   alone does not deliver its skills to project threads.
 - «Сделай перезагрузку» / «генеральная уборка» (Artem, 01.10): every working thread stops (WIP pushed to its own
@@ -29,7 +28,7 @@
   (move to `archive/`, never delete; README index) and closes superseded PRs with a reason; laptop cleanup never
   touches the keep-list or his game, worlds, settings; the lead rewrites project memory; open tasks restart from the
   handoffs.
-- File exchange (tested 14.11): `/mnt/project-files` is the claude.ai project storage, mounted only in cloud sessions.
+- File exchange: `/mnt/project-files` is the claude.ai project storage, mounted only in cloud sessions.
   Laptop → project files: SendUserFile (lands in the root, subfolders dropped); the laptop reads them with
   list_project_files/read_project_file. A cloud thread linked to the laptop reads and writes laptop files directly.
   Big files go through netcup.
