@@ -12,6 +12,7 @@ packwiz-installer): disabled ones become `<file>.disabled`, as Prism installs th
 enables all of them. The index must be fresh (metafile hashes are checked, as in CI: `packwiz refresh`).
 Downloads are cached by hash (default: run/pack-cache) and are not downloaded again. The directory must be new
 or have no mods/: do not mix with an earlier set of mods.
+It also writes essential/essential-loader.properties with autoUpdate=false, so Essential's update prompt cannot hang headless clients.
 """
 import argparse
 import hashlib
@@ -71,6 +72,19 @@ def fetch(name, download, cache):
     return cached
 
 
+def disable_essential_update(dest):
+    """Essential's update prompt blocks headless clients: set autoUpdate=false, keeping other keys of an existing file."""
+    path = os.path.join(dest, "essential", "essential-loader.properties")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    lines = []
+    if os.path.isfile(path):
+        with open(path, encoding="utf-8") as f:
+            lines = [l.rstrip("\r\n") for l in f if not l.split("=", 1)[0].strip() == "autoUpdate"]
+    lines.append("autoUpdate=false")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+
+
 def main():
     ap = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     ap.add_argument("dir", help="game directory (new)")
@@ -113,6 +127,7 @@ def main():
         os.makedirs(os.path.dirname(out), exist_ok=True)
         shutil.copyfile(fetch(meta["name"], meta["download"], a.cache), out)
         (on if enabled else off).append(meta["filename"])
+    disable_essential_update(dest)
     print(f"enabled {len(on)}, disabled {len(off)}{': ' + ', '.join(off) if off else ''}; files copied as is {files} → {dest}")
 
 
