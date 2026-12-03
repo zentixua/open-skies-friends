@@ -20,7 +20,7 @@
 - Cloud threads cannot delete GitHub branches (proxy 403); a netcup session with `gh` can
   (`gh api -X DELETE repos/zentixua/<repo>/git/refs/heads/<branch>`) after Artem's line. Merged heads auto-delete.
 - Through the cloud proxy, wait for a release jar with a GET (`curl -fsSL -o …`) or the run status, never `curl -I`
-  (HEAD loops on the redirect). Cloud sessions get 403 creating or editing releases and repo settings.
+  (HEAD loops on the redirect). Cloud sessions get 403 editing releases and repo settings.
 - Keep the `incoming` plugin (marketplace `zentixua-incoming`) enabled on Artem's claude.ai account: a repo marketplace
   alone does not deliver its skills to project threads.
 - «Сделай перезагрузку» / «генеральная уборка» (Artem, 01.10): every working thread stops (WIP pushed to its own

@@ -11,7 +11,7 @@ This repository, `zentixua/open-skies-friends`, is the friends' pack and the hom
 (`.claude/rules/team.md`, `docs/team/`); `zentixua/open-skies` is the public Open Skies pack (English, a template for
 other pack makers).
 
-**Public upstream** (Artem, 26.11.2026): the friends' pack is the public pack plus our extras (Almighty and ServerCore
+**Public upstream: on** (Artem, 26.11.2026): the friends' pack is the public pack plus our extras (Almighty and ServerCore
 on the server, TrueUUID and LAN Server Properties for logins, Flashback with Sinytra Connector, Essential, Vista with
 Moonlight and Iris Bonk, BSL and Solas shaderpacks). Remote: `git remote add upstream
 https://github.com/zentixua/open-skies.git`. Public changes come by PR merging `upstream/main`: keep this repository's
@@ -21,7 +21,7 @@ in conflict keeps ours (the weekly update), then `packwiz refresh`. A new public
 setting of ours (the public `voxy-config.json`, Voxy distance 12, stays out). **Upstream PRs merge with a merge
 commit, never squash or rebase**: a squashed merge loses the recorded join, and the next upstream merge would delete
 every friends-only mod and file. Two public commits are recorded as merged: `bcdf2ce` (the team rules' move) without
-its changes, `ca06b71` (the public switch) with only its new mods; never re-apply the rest. Public-only files (`CHANGELOG.md`, `LICENSE`, `tools/check_sources.py`, `docs/`
+its changes (`git merge -s ours`), `ca06b71` (the public switch) with only its new mods; never re-apply the rest. Public-only files (`CHANGELOG.md`, `LICENSE`, `tools/check_sources.py`, `docs/`
 outside `docs/team` and `docs/releases`) come along unchanged and are unused here. The weekly update updates every
 Modrinth mod, the public ones included.
 
