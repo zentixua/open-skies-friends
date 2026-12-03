@@ -13,7 +13,7 @@
   impression goes to Artem before it enters the film; final render only when the «не дотягивает» list is empty;
   filming on copies only.
 - TikTok (Artem, 13.10, 17.10, 01.11, 03.12): through a player's eyes (no tripod cameras) plus night FPV passes over the
-  hottest strikes; source is Artem's own recordings; posted clips are never re-uploaded; always deliver a no-music
+  hottest strikes; source is Artem's own recordings or Flashback replays; posted clips are never re-uploaded; always deliver a no-music
   version. Each post: one continuous 8–12 s shot, fire/launch/blast big in frame 0, an on-screen English line from
   frame 0, the mod name on screen, 3–5 s of the dust wall rolling at the camera with the hit's game sound; Artem
   picks a popular sound at upload; 3–4 posts a week; gate = 2 s retention ≥ 60 % (TikTok Studio); run the TikTok
