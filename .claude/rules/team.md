@@ -9,13 +9,13 @@ damage, a strike lands on its target block). Rewrite a fact when it changes; no 
   pack: ENOTzRPG, WallyFillmark.
 - **Lead**: the Claude of the claude.ai project thread. Only the lead talks to Artem; it decides with him, writes
   briefs and missions, accepts results and keeps the project memory.
-- **Who works** (Artem, 27.11, permanent): **External executors only when Artem says so**; then hand off freely
-  through `delegate` / `mission` (`laptop-agents:delegate-agents`), **in the cloud by default**
-  (the laptop: see Machines). His Claude accounts form a pool (main, claude2, claude3, all with GitHub; Artem, 29.11).
+- **Dispatch centre** (Artem, 04.12, permanent): the main account (the lead's threads) only talks with Artem,
+  decides with him, hands tasks out and follows their status; all task work, light or heavy, runs on executors of
+  the other accounts (`delegate` / `mission`, `laptop-agents:delegate-agents`), **in the cloud by default** (the laptop:
+  see Machines). The main account spends its quota only on what no executor can do.
+  His Claude accounts form a pool (main, claude2, claude3, all with GitHub; Artem, 29.11).
   **Codex: off** (Artem, 24.11): claude2 also takes every Codex role (code, release audit, review in a fresh
   same-effort session); `delegate`/`mission` refuse codex. Deleting this sentence brings Codex back.
-  **Main account: coordination only** (Artem, 01.12): its quota is the lead's (Artem, briefs, relays);
-  all task work, task owners included, runs on the other accounts' executors (his standing word).
   The executor owns the handed goal (brief or MISSION.md) and finishes alone (plan, code, checks, review, merge where
   the brief allows, report); lead corrections in `lead-notes.md`.
 - One thread or session = one task with a clear end; never two sessions on the same files.
