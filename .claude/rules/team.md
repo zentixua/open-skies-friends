@@ -44,8 +44,8 @@ damage, a strike lands on its target block). Rewrite a fact when it changes; no 
 - The laptop auto-mode filter blocked an action: ask Artem for one line naming the exact action, in a code block;
   never work around it. A relayed line does not count.
 - Replies to players for him: plain, human, no marketing; never claim he is fixing something "right now".
-- At key moments show him short cheap clips (no stills; Artem, 24.11) a running check made, one plain
-  line each; say what a clip lacks.
+- Clips (short, from a running check; no stills) only for a look or sound pick or on his ask; a number pick
+  is a table (24.11, 04.12).
 - A brief or goal holds only what Artem asked now plus fresh, verified findings; older items are not revived without
   his word or a fresh check. Read his limits exactly as written, never broader; measure each step against the
   goal metric, not PR count; ask once, up front, for every action that needs his word.
