@@ -23,8 +23,8 @@ damage, a strike lands on its target block). Rewrite a fact when it changes; no 
 - **Principles first** (Artem, 29.11, permanent): work as an experienced
   modern team. Rules are principles plus non-obvious exceptions; a step applies only where its
   reason does; his remarks become principles, never literal gates.
-- **Only needed work** (Artem, 04.12, permanent): a run, check, clip or report exists only if the goal or a decision
-  needs it, in its cheapest form (numbers: a table; clips: a look or sound pick, or his ask).
+- **Only needed work** (Artem, 04.12, permanent): nothing made for show; he gets the simplest form he decides by
+  (numbers: a table; clips: a look or sound pick, or his ask). Debug data, tests, review stay whole.
 - **Trust the defaults** (Artem, 29.11, permanent): modern AI and its defaults are trusted. Each agent keeps its
   tool's standard mode (Claude Code: auto); we never narrow it with lists or guards of ours (allow rules that only add
   are fine); task limits go in its instructions.
