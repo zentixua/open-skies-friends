@@ -79,7 +79,7 @@ Procedures: the `game-servers` skill. Live state (ports in use, settings, golden
   prep server 25572, never on 25565 or the active map; the active map rebuilds its LODs at its own restart (about
   10–16 min). `maps` keeps the feedback gamerules (`sendCommandFeedback`, `commandBlockOutput`, …) at vanilla
   defaults on every map and golden.
-  The Almighty game master of 25565 (Almighty 1.0.0 from the pack, fresh install 04.12) is Almighty's own GM runner:
+  The Almighty game master of 25565 (Almighty 1.0.0 from the pack) is Almighty's own GM runner:
   clone `~/almighty` at the jar's commit, settings `~/.config/almighty-gm/runner.toml` (bridge `127.0.0.1:25650`,
   agent `gm` token = 25565's `config/almighty/token`, `max_live = 8` for the shared host, no budget), user unit
   `almighty-gm-runner` (enabled; logs `journalctl --user -u almighty-gm-runner`; a restart touches only the GM).
@@ -93,9 +93,9 @@ Procedures: the `game-servers` skill. Live state (ports in use, settings, golden
   `~/airstrike-server/bin/gm-account status|claude2|claude3 [reason]|check [account]` shows or switches it (switch:
   repoints the symlink, restarts only the runner, logs time and reason in `~/.local/state/almighty-gm/accounts.log`).
   Failover: user unit `almighty-gm-failover` (`gm-account watch`) follows the runner's journal; on a failed model turn
-  it checks the active token with one tiny Haiku request (at most one per 10 min) and, when it is out of quota
+  it checks the active token with one tiny Haiku request (one check round per 10 min at most) and, when it is out of quota
   ("You've hit your … limit") or rejected (401), switches to the other account if that one answers. Both out: it
-  stays and logs it. The GM has no `maps` command any more.
+  stays and logs it. The GM has no `maps` command.
   `~/airstrike-server/bin/airstrike-world` still calls the deleted old clone and `gm-token` for its bridge reload:
   repoint it to `~/almighty` and the new token before using it.
   25567 is Artem's separate Silo build server; the play server's `silo` map is a snapshot of it.
