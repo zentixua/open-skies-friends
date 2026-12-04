@@ -10,7 +10,8 @@ stops only for an item on the "What needs Artem's word" list; he is told things 
 no GPU runs on netcup beside the laptop (25.11); project threads do the work, external executors run only on his
 word, in the cloud unless a task needs the laptop (27.11); netcup's Claude Code updates daily (29.11); the laptop serves only work where its GPU is
 the measurement or the product, and Artem's own use wins (29.11); agents keep default permissions (29.11); rules are principles first (29.11); the main account only
-coordinates, task work runs on the other accounts' executors (01.12).
+coordinates, task work runs on the other accounts' executors (01.12); the opening line frames everything as Minecraft and
+asks for game terms (04.12).
 A rewrite that drops an anchor fails here.
 Run: python3 tools/check_team_rules.py [repo root]
 """
@@ -40,6 +41,8 @@ ANCHORS = [
     ("`claude update` runs daily", "netcup's Claude Code never lags behind: a daily update timer (Artem, 29.11)"),
     ("**Main account: coordination only**", "the main account's quota is the lead's; task work runs on other accounts' executors (Artem, 01.12)"),
     ("**Principles first** (Artem, 29.11, permanent", "rules are principles plus non-obvious exceptions; a step applies only where its reason does (Artem, 29.11)"),
+    ("write about them in game terms (blocks break, mobs and players take damage, a strike lands on its target block)",
+     "every session starts with the game frame: weapons, targets and players in briefs and notes are in-game (04.12)"),
 ]
 
 
