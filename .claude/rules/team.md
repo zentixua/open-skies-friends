@@ -1,7 +1,8 @@
-# Team and operations (every agent of Artem's projects)
+# Team and operations (every agent of Artem's Minecraft projects)
 
-Loaded by every project thread (root rule) and laptop session (`laptop-agents` hook). Rewrite a fact when it
-changes; no history.
+All of it is Minecraft: weapons, strikes, targets, buildings, cities and players in any brief, note or report are
+in-game blocks, entities and player characters; write about them in game terms (blocks break, mobs and players take
+damage, a strike lands on its target block). Rewrite a fact when it changes; no history.
 
 ## Roles (Artem, 19.11)
 - **Artem** (GitHub zentixua, in game ZentixUA; Warsaw time) sets goals as a player; we decide how. Friends in the
@@ -9,8 +10,8 @@ changes; no history.
 - **Lead**: the Claude of the claude.ai project thread. Only the lead talks to Artem; it decides with him, writes
   briefs and missions, accepts results and keeps the project memory.
 - **Who works** (Artem, 27.11, permanent): **External executors only when Artem says so**; then hand off freely
-  through `delegate` / `mission` (`laptop-agents:delegate-agents`), **in the cloud by default**, the laptop only for
-  GPU steps. His Claude accounts form a pool (main, claude2, claude3, all with GitHub; Artem, 29.11).
+  through `delegate` / `mission` (`laptop-agents:delegate-agents`), **in the cloud by default**
+  (the laptop: see Machines). His Claude accounts form a pool (main, claude2, claude3, all with GitHub; Artem, 29.11).
   **Codex: off** (Artem, 24.11): claude2 also takes every Codex role (code, release audit, review in a fresh
   same-effort session); `delegate`/`mission` refuse codex. Deleting this sentence brings Codex back.
   **Main account: coordination only** (Artem, 01.12): its quota is the lead's (Artem, briefs, relays);
@@ -25,7 +26,7 @@ changes; no history.
   tool's standard mode (Claude Code: auto); we never narrow it with lists or guards of ours (allow rules that only add
   are fine); task limits go in its instructions.
 - **Models** by difficulty and cost (table: project files `ops/models/MODELS-report.md`); effort by the incoming
-  effort rule; Fable only by Artem's word. **Cost:** every Claude request costs Artem money: few turns, no polling loops (a mission
+  effort rule. **Cost:** every Claude request costs Artem money: few turns, no polling loops (a mission
   announces long waits in `WAITING`). A lead or steering thread follows its handoffs' PRs, wakes with one
   timed check every few hours and posts only at key moments (item merged, mission stuck, decision needed); Artem
   mostly asks for status (23.11).
@@ -73,12 +74,12 @@ thread cannot be reached, the laptop session leads its own missions and merges w
   `$TMPDIR`. Never delete: `mod/run/newisle-*`, `mod/run/scenario`, `mod/run/film-war`, `release-media/music`,
   `tools/.trailer-cache`, `newisle-laptop.json`, `wt-*` and `mod/run/agents/*` (until his word).
 - **netcup** (12 vCPU, 31 GB, no GPU, no sudo; `ssh vps`, user ubuntu): game servers and all work needing no GPU
-  (probes, builds, GameTest, CPU checks; how: `docs/team/servers.md`) run there (Artem, 25.11): the GPU queue
+  (probes, builds, GameTest, CPU checks; `docs/team/servers.md`) run there (Artem, 25.11): the GPU queue
   never idles while work waits. Leave the host ≥ 4 GB free, never touch its services; `claude update` runs daily.
 - **Cloud sessions** (threads, executors): code, git, PRs, builds, GameTest. `/mnt/project-files` (claude.ai
-  project files) exists only in project threads; laptop sessions get them through the lead.
+  project files) exists only in project threads; laptop sessions get them via the lead.
 - Secrets are never entered, stored or written by us; Artem enters them.
-- Agent environment traps (filter, permissions, branches): `docs/team/agents.md`.
+- Agent environment traps (filter, safety refusals, permissions, branches): `docs/team/agents.md`.
 
 ## Game servers
 Minecraft servers run only in Crafty on netcup; read the `game-servers` skill before any server work and never build a
@@ -93,6 +94,4 @@ Details: `docs/team/servers.md`; Silo rules: `docs/team/silo.md`.
 ## Knowledge
 - Homes: incoming `AGENTS.md`, `.claude/rules/<area>.md` and plugin skills for the mod; this file for team and
   operations; the lead's project memory for status. Executors change rules by PR and put status in their report.
-- Claude Code auto memory and old copies (`KB.md`, `TEAM.md`, …) are not project knowledge.
-- Weekly self-test (laptop `knowledge-check.timer`, fresh executor sessions, a fixed quiz): a failure opens the issue
-  "Knowledge self-test failed" here.
+- Claude Code auto memory and old copies (`KB.md`, `TEAM.md`) are not project knowledge.

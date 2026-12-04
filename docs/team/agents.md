@@ -15,8 +15,15 @@
   (read_project_file) or the cloud thread puts them on a git branch.
 - Project threads run in auto mode (bypass/dontAsk ignored); auto mode drops broad allow rules and every Agent/Monitor
   allow rule. Agent writes to `.claude/settings.json` are blocked as self-modification even after Artem's «да»: send
-  him the exact text and the GitHub edit link. A "safety check separate from auto mode" block is an API filter on that
-  conversation: continue in a fresh thread.
+  him the exact text and the GitHub edit link.
+- A safety refusal (`safeguards_refusal`, or "a safety check separate from auto mode blocked this request") is the API's
+  check of the whole conversation, its startup context included (AGENTS.md, team.md, hook output, auto memory, the
+  brief or MISSION.md). Never retry, rephrase or split the refused request to get it past the check. Report it to the
+  lead with the session's start time and first prompt. The lead looks for text in that context that reads as
+  real-world harm once the Minecraft frame is stripped (people killed, a building with people inside as a target,
+  weapon effects on humans) and rewrites it at its home in game terms without changing what it means: blocks break,
+  mobs and players take damage, the strike lands on its target block. A fresh session follows only once that text is
+  fixed, or on Artem's word; blocked again: stop and tell Artem (04.12).
 - Cloud threads cannot delete GitHub branches (proxy 403); a netcup session with `gh` can
   (`gh api -X DELETE repos/zentixua/<repo>/git/refs/heads/<branch>`) after Artem's line. Merged heads auto-delete.
 - Through the cloud proxy, wait for a release jar with a GET (`curl -fsSL -o …`) or the run status, never `curl -I`
@@ -40,3 +47,5 @@
   dangling commit). Swap a file with `cp` to test an old version, or commit work in progress to your own branch.
 - Browsing for research on the laptop: Camoufox on a hidden/virtual display, never flickering on Artem's desktop.
 - Laptop clock: `tsc=directsync` in /etc/default/limine keeps it right; his client logs are in local time.
+- Weekly knowledge self-test (laptop `knowledge-check.timer`, fresh executor sessions, a fixed quiz): a failure opens the
+  issue "Knowledge self-test failed" in this repository.

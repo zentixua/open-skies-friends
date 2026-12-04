@@ -121,9 +121,10 @@ Procedures: the `game-servers` skill. Live state (ports in use, settings, golden
   with the release. Clients and servers on different Incoming versions cannot connect (NeoForge refuses them).
 - Play servers run without `MaxTenuringThreshold=1`/`SurvivorRatio=32` (early promotion doubled heap peaks).
 - `airstrike-world reset tiktok` deletes the played world; never say it is kept.
-- Almighty full-map war for TikTok: driver `~/airstrike-server/gm-agent/war/war.py` (`tiktok prep` → `run --minutes N
-  --follow ZentixUA [--mspt 30]` → `stop` → `teardown`); one spectator bot per side owns its SAMs (console strikes are
-  hostile to every SAM); launch only on Artem's «го», stop on «стоп».
+- Almighty full-map game war for TikTok (the AI game master runs both sides' in-game strikes on a server map): driver
+  `~/airstrike-server/gm-agent/war/war.py` (`tiktok prep` → `run --minutes N --follow ZentixUA [--mspt 30]` → `stop` →
+  `teardown`); one spectator bot per side owns its SAMs (console strikes are hostile to every SAM); launch only on
+  Artem's «го», stop on «стоп».
 
 ## Laptop
 - Remote Control is the only way into the laptop from the cloud or netcup. Its Claude app can stay online in Tailscale

@@ -6,12 +6,12 @@
 - Show Artem a cheap raw preview early and turn his notes into measurable checks; before a full batch, run 2–3 plans
   end to end (record → render → edit) in 10–15 min; one camera planner on replay data for trailer and TikTok, not
   per-plan patches; separate fixable third-party limits from workarounds early; give times only from measured rates.
-- YouTube trailer (Artem, 15–18.10): staged, cinematic, English, 90 s of ~30 shots (2–4 s): real-weapon strikes, air
-  defence, nuke finale; opens on cruise missiles low over a city at night; no feature captions, only the mod's own
-  screens; ends on the name INCOMING as text. Only mod sounds plus music (Juggernaut, Scott Buckley, CC BY); mod
-  effects real, no post VFX, slow-mo or speed ramps. Every shot at or above the reference; anything that changes the
-  impression goes to Artem before it enters the film; final render only when the «не дотягивает» list is empty;
-  filming on copies only.
+- YouTube trailer (Artem, 15–18.10): staged, cinematic, English, 90 s of ~30 shots (2–4 s), all in game: real-weapon
+  strikes, air defence, nuke finale; opens on cruise missiles low over a Minecraft city at night; no feature captions,
+  only the mod's own screens; ends on the name INCOMING as text. Only mod sounds plus music (Juggernaut, Scott Buckley,
+  CC BY); mod effects real, no post VFX, slow-mo or speed ramps. Every shot at or above the reference; anything that
+  changes the impression goes to Artem before it enters the film; final render only when the «не дотягивает» list is
+  empty; filming on copies only.
 - TikTok (Artem, 13.10, 17.10, 01.11, 03.12): through a player's eyes (no tripod cameras) plus night FPV passes over the
   hottest strikes; source is Artem's own recordings or Flashback replays; posted clips are never re-uploaded; always deliver a no-music
   version. Each post: one continuous 8–12 s shot, fire/launch/blast big in frame 0, an on-screen English line from
