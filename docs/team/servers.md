@@ -5,12 +5,13 @@ Procedures: the `game-servers` skill. Live state (ports in use, settings, golden
 ## netcup
 - 12 vCPU EPYC, 31 GiB, Ubuntu 24.04, no GPU, no sudo; Artem's Docker services are not ours; keep ≥ 4 GB free.
 - The host reboots itself for kernel updates and Crafty servers do not autostart afterwards.
-- Claude Code (one binary for Remote Control and the Almighty game master) updates every day by the standard
+- Claude Code (the binary Remote Control runs) updates every day by the standard
   `claude update`: user units `claude-update.timer` (daily, `Persistent=true`, 10 min after boot) and
   `claude-update.service` running `~/.local/libexec/claude-update.sh`, which fails when `claude --version` is still
   behind `npm view @anthropic-ai/claude-code version` after the update; `claude-update-failed.service` (OnFailure)
   then appends a line to `~/claude-update-FAILED.txt`, and a session that finds that file fixes the updater first.
-  The game master needs no restart: it starts `claude` anew for every turn. Check:
+  The Almighty GM runner does not use it: its model sessions run the Claude Code bundled with its `claude-agent-sdk`
+  (uv cache). Check:
   `systemctl --user list-timers claude-update.timer` and `journalctl --user -u claude-update`.
 - CPU-rendered incoming clients (vanilla frames, incoming `client-scenario.md` "CPU rendering"): clone in
   `~/incoming-soft`, Java 21 in `~/jdk-21*`; environment `JAVA_HOME=~/jdk-21* ORG_GRADLE_PROJECT_noRecompile=1
@@ -78,14 +79,31 @@ Procedures: the `game-servers` skill. Live state (ports in use, settings, golden
   prep server 25572, never on 25565 or the active map; the active map rebuilds its LODs at its own restart (about
   10–16 min). `maps` keeps the feedback gamerules (`sendCommandFeedback`, `commandBlockOutput`, …) at vanilla
   defaults on every map and golden.
-  The Almighty game master (`~/almighty-gm`, user service `almighty-gm`
-  under its own Claude login, Artem's third account) may run only `maps status|list|switch|reset`, and switches or resets only for ZentixUA.
-  Its supervisor `~/almighty-gm/bin/gm-supervisor.py` starts every turn as `claude -p` with `--mcp-config mcp.json
-  --strict-mcp-config --permission-mode auto` and no allow or deny lists (Artem, 29.11): everything, the web included,
-  is allowed except what auto mode's own check treats as critical; the game limits live in `~/almighty-gm/CLAUDE.md`.
-  A routine action auto mode blocks gets a line in the `autoMode.environment` of the GM's `claude-config/settings.json`,
-  never a permission list. The supervisor reads its flags at start: a flag change needs `systemctl --user restart
-  almighty-gm` (only the GM; the game server keeps running).
+  The Almighty game master of 25565 (Almighty 1.0.0 from the pack) is Almighty's own GM runner:
+  clone `~/almighty` at the jar's commit, settings `~/.config/almighty-gm/runner.toml` (bridge `127.0.0.1:25650`,
+  agent `gm` token = 25565's `config/almighty/token`, `max_live = 8` for the shared host, no budget), user unit
+  `almighty-gm-runner` (logs `journalctl --user -u almighty-gm-runner`; a restart touches only the GM).
+  The runner and the failover unit below are enabled only while 25565 runs: with 25565 stopped both are disabled
+  (`systemctl --user disable --now almighty-gm-failover almighty-gm-runner`), and they are enabled again right after
+  25565 starts (`systemctl --user enable --now almighty-gm-runner almighty-gm-failover`).
+  Its sessions have no shell, file or web tools: what the GM does goes through the server's rights and journal.
+  The bridge reaches the host only because 25565's `config/almighty-common.toml` sets `[bridge] host = "0.0.0.0"` and
+  `allow_plain_http_off_loopback = true` (the mod's default 127.0.0.1 is the container's own loopback; Docker
+  publishes 25650 on the host's loopback only, so the plain-HTTP warning in the log is expected).
+  25565's `config/almighty/policy.toml` has `identity = "offline"` (Artem, 04.12): with `online-mode=false` the
+  default `auto` verifies nobody, so even the owner ZentixUA would be a guest; the whitelist and TrueUUID guard logins,
+  so names are trusted. Owner: ZentixUA (`owners` holds his premium UUID).
+  Claude account: Artem's claude2 or claude3, whichever has quota. Their `claude setup-token` tokens are
+  `~/.config/almighty-gm/claude2.token` and `claude3.token` (Artem's; never opened, printed or copied);
+  `active.token` is a symlink to one of them and `runner.toml` reads `oauth_token_file = active.token`.
+  `~/airstrike-server/bin/gm-account status|claude2|claude3 [reason]|check [account]` shows or switches it (switch:
+  repoints the symlink, restarts only the runner, logs time and reason in `~/.local/state/almighty-gm/accounts.log`).
+  Failover: user unit `almighty-gm-failover` (`gm-account watch`) follows the runner's journal; on a failed model turn
+  it checks the active token with one tiny Haiku request (one check round per 10 min at most) and, when it is out of quota
+  ("You've hit your … limit") or rejected (401), switches to the other account if that one answers. Both out: it
+  stays and logs it. The GM has no `maps` command.
+  `~/airstrike-server/bin/airstrike-world` still calls the deleted old clone and `gm-token` for its bridge reload:
+  repoint it to `~/almighty` and the new token before using it.
   25567 is Artem's separate Silo build server; the play server's `silo` map is a snapshot of it.
 - `maps list` marks a map or golden NOT READY when its world lacks `xaeromap.txt`, its `lss-lod` store was built for
   another block registry (LOD Server Support drops such a store at start and rebuilds it, 10–16 minutes of empty far
@@ -121,10 +139,6 @@ Procedures: the `game-servers` skill. Live state (ports in use, settings, golden
   with the release. Clients and servers on different Incoming versions cannot connect (NeoForge refuses them).
 - Play servers run without `MaxTenuringThreshold=1`/`SurvivorRatio=32` (early promotion doubled heap peaks).
 - `airstrike-world reset tiktok` deletes the played world; never say it is kept.
-- Almighty full-map game war for TikTok (the AI game master runs both sides' in-game strikes on a server map): driver
-  `~/airstrike-server/gm-agent/war/war.py` (`tiktok prep` → `run --minutes N --follow ZentixUA [--mspt 30]` → `stop` →
-  `teardown`); one spectator bot per side owns its SAMs (console strikes are hostile to every SAM); launch only on
-  Artem's «го», stop on «стоп».
 
 ## Laptop
 - Remote Control is the only way into the laptop from the cloud or netcup. Its Claude app can stay online in Tailscale
