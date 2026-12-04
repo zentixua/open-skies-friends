@@ -76,7 +76,7 @@ thread cannot be reached, the laptop session leads its own missions and merges w
 - **netcup** (12 vCPU, 31 GB, no GPU, no sudo; `ssh vps`, user ubuntu): game servers and all work needing no GPU
   (probes, builds, GameTest, CPU checks; `docs/team/servers.md`) run there (Artem, 25.11): the GPU queue
   never idles while work waits. Leave the host ≥ 4 GB free, never touch its services; `claude update` runs daily.
-- **Cloud sessions** (threads, executors): code, git, PRs, builds, GameTest. `/mnt/project-files` (claude.ai
+- **Cloud sessions** (executors): code, git, PRs, builds, GameTest. `/mnt/project-files` (claude.ai
   project files) exists only in project threads; laptop sessions get them via the lead.
 - Secrets are never entered, stored or written by us; Artem enters them.
 - Agent environment traps (filter, safety refusals, permissions, branches): `docs/team/agents.md`.
