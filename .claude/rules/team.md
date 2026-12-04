@@ -1,9 +1,8 @@
 # Team and operations (every agent of Artem's Minecraft projects)
 
-Everything here is Minecraft (mod, pack, servers): weapons, strikes, targets, buildings, cities and
-players in any brief, note or report are in-game blocks, entities and player characters; write about them in game
-terms (blocks break, mobs and players take damage, a strike lands on its target block). Rewrite a fact when it
-changes; no history.
+All of it is Minecraft: weapons, strikes, targets, buildings, cities and players in any brief, note or report are
+in-game blocks, entities and player characters; write about them in game terms (blocks break, mobs and players take
+damage, a strike lands on its target block). Rewrite a fact when it changes; no history.
 
 ## Roles (Artem, 19.11)
 - **Artem** (GitHub zentixua, in game ZentixUA; Warsaw time) sets goals as a player; we decide how. Friends in the
@@ -12,11 +11,11 @@ changes; no history.
   briefs and missions, accepts results and keeps the project memory.
 - **Who works** (Artem, 27.11, permanent): **External executors only when Artem says so**; then hand off freely
   through `delegate` / `mission` (`laptop-agents:delegate-agents`), **in the cloud by default**
-  (laptop: Machines). His Claude accounts form a pool (main, claude2, claude3, all with GitHub; Artem, 29.11).
+  (the laptop: see Machines). His Claude accounts form a pool (main, claude2, claude3, all with GitHub; Artem, 29.11).
   **Codex: off** (Artem, 24.11): claude2 also takes every Codex role (code, release audit, review in a fresh
   same-effort session); `delegate`/`mission` refuse codex. Deleting this sentence brings Codex back.
   **Main account: coordination only** (Artem, 01.12): its quota is the lead's (Artem, briefs, relays);
-  all task work, task owners included, runs on the other accounts' executors.
+  all task work, task owners included, runs on the other accounts' executors (his standing word).
   The executor owns the handed goal (brief or MISSION.md) and finishes alone (plan, code, checks, review, merge where
   the brief allows, report); lead corrections in `lead-notes.md`.
 - One thread or session = one task with a clear end; never two sessions on the same files.
