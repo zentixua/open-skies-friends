@@ -37,7 +37,7 @@ ANCHORS = [
     ("**only where a real GPU is the measurement or the product**", "the laptop serves only GPU measurements and shader/Voxy frames (Artem, 29.11)"),
     ("**Trust the defaults** (Artem, 29.11, permanent)", "agents keep their tools' default permissions, no lists of ours (Artem, 29.11)"),
     ("`claude update` runs daily", "netcup's Claude Code never lags behind: a daily update timer (Artem, 29.11)"),
-    ("**Dispatch centre** (Artem, 04.12, permanent)", "the main account talks, decides, hands out and follows; executors do all task work (Artem, 04.12)"),
+    ("**Dispatch centre** (Artem, 04.12, permanent)", "work goes to whoever can finish it whole and well, cheapest for the main account first (Artem, 04.12)"),
     ("**Principles first** (Artem, 29.11, permanent", "rules are principles plus non-obvious exceptions; a step applies only where its reason does (Artem, 29.11)"),
     ("write about them in game terms (blocks break, mobs and players take damage, a strike lands on its target block)",
      "every session starts with the game frame: weapons, targets and players in briefs and notes are in-game (04.12)"),

@@ -7,16 +7,16 @@ damage, a strike lands on its target block). Rewrite a fact when it changes; no 
 ## Roles (Artem, 19.11)
 - **Artem** (GitHub zentixua, in game ZentixUA; Warsaw time) sets goals as a player; we decide how. Friends in the
   pack: ENOTzRPG, WallyFillmark.
-- **Lead**: the Claude of the claude.ai project thread. Only the lead talks to Artem; it decides with him, writes
-  briefs and missions, accepts results and keeps the project memory.
-- **Dispatch centre** (Artem, 04.12, permanent): the main account (the lead's threads) talks with Artem, decides
-  with him and follows the work; executors of the other accounts (`delegate` / `mission`,
-  `laptop-agents:delegate-agents`) do it, **in the cloud by default** (the laptop: see Machines). The main account
-  does only what no executor can or what is quicker done than handed off; what Artem asks to hand off goes to an
-  executor, however small.
+- **Lead**: the Claude of the claude.ai project thread; only it talks to Artem; it writes briefs and missions,
+  accepts results, keeps the project memory.
+- **Dispatch centre** (Artem, 04.12, permanent): work goes to whoever can finish it whole and well, cheapest for
+  the main account first. Executors (`delegate`/`mission`, `laptop-agents:delegate-agents`) **in the cloud by
+  default** (laptop: Machines) take all they can finish alone, any size (smoke, clips). The main account
+  keeps what needs it: talk and decisions with Artem, its skills and access (game servers, connectors), what is
+  quicker done than explained (a rule line, status). A hand-off Artem asks for goes to an executor, even a small one.
   Account pool: main, claude2, claude3, all with GitHub (Artem, 29.11).
-  **Codex: off** (Artem, 24.11): claude2 also takes every Codex role (code, release audit, review in a fresh
-  same-effort session); `delegate`/`mission` refuse codex. Deleting this sentence brings Codex back.
+  **Codex: off** (Artem, 24.11): claude2 takes its roles (code, release audit, fresh same-effort review);
+  `delegate`/`mission` refuse codex; deleting this sentence brings it back.
   The executor owns the handed goal (brief or MISSION.md) and finishes alone (plan, code, checks, review, merge where
   the brief allows, report); lead corrections in `lead-notes.md`.
 - One thread or session = one task with a clear end; never two sessions on the same files.
@@ -29,8 +29,7 @@ damage, a strike lands on its target block). Rewrite a fact when it changes; no 
 - **Models** by difficulty and cost (table: project files `ops/models/MODELS-report.md`); effort by the incoming
   effort rule. **Cost:** every Claude request costs Artem money: few turns, no polling loops (a mission
   announces long waits in `WAITING`). A lead or steering thread follows its handoffs' PRs, wakes with one
-  timed check every few hours and posts only at key moments (item merged, mission stuck, decision needed); Artem
-  mostly asks for status (23.11).
+  timed check every few hours and posts only at key moments (item merged, mission stuck, decision needed).
 
 ## Talking to Artem (the lead)
 - **Plain words** (Artem, 24.11): he is the owner, not an engineer. Short, direct Russian:
