@@ -90,6 +90,9 @@ Procedures: the `game-servers` skill. Live state (ports in use, settings, golden
   The bridge reaches the host only because 25565's `config/almighty-common.toml` sets `[bridge] host = "0.0.0.0"` and
   `allow_plain_http_off_loopback = true` (the mod's default 127.0.0.1 is the container's own loopback; Docker
   publishes 25650 on the host's loopback only, so the plain-HTTP warning in the log is expected).
+  25565's `config/almighty/policy.toml` has `identity = "offline"` (Artem, 04.12): with `online-mode=false` the
+  default `auto` verifies nobody, so even the owner ZentixUA would be a guest; the whitelist and TrueUUID guard logins,
+  so names are trusted. Owner: ZentixUA (`owners` holds his premium UUID).
   Claude account: Artem's claude2 or claude3, whichever has quota. Their `claude setup-token` tokens are
   `~/.config/almighty-gm/claude2.token` and `claude3.token` (Artem's; never opened, printed or copied);
   `active.token` is a symlink to one of them and `runner.toml` reads `oauth_token_file = active.token`.
