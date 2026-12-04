@@ -5,9 +5,9 @@ is committed here, outside `pack/`, and its `pack/mods/*.pw.toml` downloads it f
 commit that added it. When the mod's public release is out, the `.pw.toml` switches to the release file and the jar
 here is deleted.
 
-- `almighty-1.0.0+1.21.1-neoforge-tonight-33af2e4.jar`: Almighty 1.0.0 for NeoForge 1.21.1 built from Almighty main at
-  `33af2e4` (player UI, chat formatting and the optional client voice part), public release later. On the server and
-  on players' clients. sha256 `d8d486c717a207f2eeb736c82915bcdfe030e31e758119a4fbcef5c890f5bd13`.
+- `almighty-1.0.0+1.21.1-neoforge-082f4b2.jar`: Almighty 1.0.0 for NeoForge 1.21.1 built from Almighty main at
+  `082f4b2` (the server bridge and the optional client voice part), public release later. On the server and on
+  players' clients. sha256 `ac9f4e77ca5a2d4d2761a01f266fb881cfda25f5472d2aac7cdf7de64a3758bd`.
 - `incoming-3.14.3-dev+c6e600b9f1.jar`: Incoming test build for NeoForge 1.21.1 (3.14.2 with blast smoke, fire plumes
   and short quiet ear ringing tuned live as a stopgap, branch claude/project-thread-1vc4ki, not merged): played with friends, not released.
   Leaves when the next Incoming release replaces it. sha256 `982653bcfb2b9a1fdcc9e4176a92f31ccb78e7c6589311d5b74f053d51a7b375`.
