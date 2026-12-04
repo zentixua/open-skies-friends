@@ -1,8 +1,8 @@
 name = "Almighty"
-filename = "almighty-1.0.0+1.21.1-neoforge-tonight-33af2e4.jar"
+filename = "almighty-1.0.0+1.21.1-neoforge-082f4b2.jar"
 side = "both"
 
 [download]
-url = "https://raw.githubusercontent.com/zentixua/open-skies-friends/045e9bb56b630d2ed7efc68ebf9b6b5848cb2781/jars/almighty-1.0.0%2B1.21.1-neoforge-tonight-33af2e4.jar"
+url = "https://raw.githubusercontent.com/zentixua/open-skies-friends/0a3b2da66b1dd5c8eb5a952142cf5911e4560b84/jars/almighty-1.0.0%2B1.21.1-neoforge-082f4b2.jar"
 hash-format = "sha256"
-hash = "d8d486c717a207f2eeb736c82915bcdfe030e31e758119a4fbcef5c890f5bd13"
+hash = "ac9f4e77ca5a2d4d2761a01f266fb881cfda25f5472d2aac7cdf7de64a3758bd"

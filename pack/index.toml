@@ -69,7 +69,7 @@ metafile = true
 
 [[files]]
 file = "mods/almighty.pw.toml"
-hash = "5f6ad6bf8dc3a7855963a0508260065b69d3771e3c6a14212992b91a9a5ff7ec"
+hash = "f446c87a6508bfd891dd40fc60b8becfbba60dc3306c7ab94e09f1d3e3ac6dd8"
 metafile = true
 
 [[files]]
