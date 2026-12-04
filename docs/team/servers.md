@@ -82,7 +82,10 @@ Procedures: the `game-servers` skill. Live state (ports in use, settings, golden
   The Almighty game master of 25565 (Almighty 1.0.0 from the pack) is Almighty's own GM runner:
   clone `~/almighty` at the jar's commit, settings `~/.config/almighty-gm/runner.toml` (bridge `127.0.0.1:25650`,
   agent `gm` token = 25565's `config/almighty/token`, `max_live = 8` for the shared host, no budget), user unit
-  `almighty-gm-runner` (enabled; logs `journalctl --user -u almighty-gm-runner`; a restart touches only the GM).
+  `almighty-gm-runner` (logs `journalctl --user -u almighty-gm-runner`; a restart touches only the GM).
+  The runner and the failover unit below are enabled only while 25565 runs: with 25565 stopped both are disabled
+  (`systemctl --user disable --now almighty-gm-failover almighty-gm-runner`), and they are enabled again right after
+  25565 starts (`systemctl --user enable --now almighty-gm-runner almighty-gm-failover`).
   Its sessions have no shell, file or web tools: what the GM does goes through the server's rights and journal.
   The bridge reaches the host only because 25565's `config/almighty-common.toml` sets `[bridge] host = "0.0.0.0"` and
   `allow_plain_http_off_loopback = true` (the mod's default 127.0.0.1 is the container's own loopback; Docker
