@@ -10,8 +10,8 @@ Procedures: the `game-servers` skill. Live state (ports in use, settings, golden
   `claude-update.service` running `~/.local/libexec/claude-update.sh`, which fails when `claude --version` is still
   behind `npm view @anthropic-ai/claude-code version` after the update; `claude-update-failed.service` (OnFailure)
   then appends a line to `~/claude-update-FAILED.txt`, and a session that finds that file fixes the updater first.
-  The Almighty GM runner does not use it: its model sessions run the Claude Code bundled with its `claude-agent-sdk`
-  (uv cache). Check:
+  The Almighty GM host does not use it: its minds run the Claude Code bundled with its `claude-agent-sdk`
+  (`~/almighty/mcp/gm/host/node_modules`). Check:
   `systemctl --user list-timers claude-update.timer` and `journalctl --user -u claude-update`.
 - CPU-rendered incoming clients (vanilla frames, incoming `client-scenario.md` "CPU rendering"): clone in
   `~/incoming-soft`, Java 21 in `~/jdk-21*`; environment `JAVA_HOME=~/jdk-21* ORG_GRADLE_PROJECT_noRecompile=1
@@ -79,13 +79,20 @@ Procedures: the `game-servers` skill. Live state (ports in use, settings, golden
   prep server 25572, never on 25565 or the active map; the active map rebuilds its LODs at its own restart (about
   10–16 min). `maps` keeps the feedback gamerules (`sendCommandFeedback`, `commandBlockOutput`, …) at vanilla
   defaults on every map and golden.
-  The Almighty game master of 25565 (Almighty 1.0.0 from the pack) is Almighty's own GM runner:
-  clone `~/almighty` at the jar's commit, settings `~/.config/almighty-gm/runner.toml` (bridge `127.0.0.1:25650`,
-  agent `gm` token = 25565's `config/almighty/token`, `max_live = 8` for the shared host, no budget), user unit
-  `almighty-gm-runner` (logs `journalctl --user -u almighty-gm-runner`; a restart touches only the GM).
-  The runner and the failover unit below are enabled only while 25565 runs: with 25565 stopped both are disabled
-  (`systemctl --user disable --now almighty-gm-failover almighty-gm-runner`), and they are enabled again right after
-  25565 starts (`systemctl --user enable --now almighty-gm-runner almighty-gm-failover`).
+  The Almighty game master of 25565 (Almighty 1.0.0 from the pack, installed by its INSTALL.md) is Almighty's GM
+  host (Node): `~/almighty` checked out at the jar's commit with `mcp/gm/host` built (`npm ci && npm run build`),
+  settings `~/.config/almighty-gm/host.toml` (bridge `127.0.0.1:25650`, `max_live = 8` for the shared host,
+  `budget_usd_per_hour = 0`, opus, effort low), agent `gm` token = 25565's `config/almighty/token`
+  (`ALMIGHTY_TOKEN_FILE`), state `~/.local/state/almighty-gm-host` (failures in `host.jsonl` there; the journal gets
+  little). User unit `almighty-gm-host` (MemoryMax 3400M, OOMScoreAdjust 1000, Nice 10) starts it through
+  `~/.local/libexec/almighty-gm-host.sh`, which exports `CLAUDE_CODE_OAUTH_TOKEN` from `active.token`; a restart
+  touches only the GM. Check: `node dist/src/main.js --config ~/.config/almighty-gm/host.toml --check` (every line
+  `ok`) and console `/almighty minds` ("host connected").
+  The host and the failover unit below are enabled only while 25565 runs: with 25565 stopped both are disabled
+  (`systemctl --user disable --now almighty-gm-failover almighty-gm-host`), and they are enabled again right after
+  25565 starts (`systemctl --user enable --now almighty-gm-host almighty-gm-failover`).
+  The ElevenLabs key for the GM's voice is 25565's `config/almighty/voice.key` (mode 600; log "Almighty voice:
+  elevenlabs key loaded").
   Its sessions have no shell, file or web tools: what the GM does goes through the server's rights and journal.
   The bridge reaches the host only because 25565's `config/almighty-common.toml` sets `[bridge] host = "0.0.0.0"` and
   `allow_plain_http_off_loopback = true` (the mod's default 127.0.0.1 is the container's own loopback; Docker
@@ -95,10 +102,10 @@ Procedures: the `game-servers` skill. Live state (ports in use, settings, golden
   so names are trusted. Owner: ZentixUA (`owners` holds his premium UUID).
   Claude account: Artem's claude2 or claude3, whichever has quota. Their `claude setup-token` tokens are
   `~/.config/almighty-gm/claude2.token` and `claude3.token` (Artem's; never opened, printed or copied);
-  `active.token` is a symlink to one of them and `runner.toml` reads `oauth_token_file = active.token`.
+  `active.token` is a symlink to one of them, read by the host's wrapper.
   `~/airstrike-server/bin/gm-account status|claude2|claude3 [reason]|check [account]` shows or switches it (switch:
-  repoints the symlink, restarts only the runner, logs time and reason in `~/.local/state/almighty-gm/accounts.log`).
-  Failover: user unit `almighty-gm-failover` (`gm-account watch`) follows the runner's journal; on a failed model turn
+  repoints the symlink, restarts only the host, logs time and reason in `~/.local/state/almighty-gm/accounts.log`).
+  Failover: user unit `almighty-gm-failover` (`gm-account watch`) follows the host's `host.jsonl` and journal; on a failed model turn
   it checks the active token with one tiny Haiku request (one check round per 10 min at most) and, when it is out of quota
   ("You've hit your … limit") or rejected (401), switches to the other account if that one answers. Both out: it
   stays and logs it. The GM has no `maps` command.
