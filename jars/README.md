@@ -5,12 +5,12 @@ is committed here, outside `pack/`, and its `pack/mods/*.pw.toml` downloads it f
 commit that added it. When the mod's public release is out, the `.pw.toml` switches to the release file and the jar
 here is deleted.
 
-- `almighty-1.0.0+1.21.1-neoforge-082f4b2.jar`: Almighty 1.0.0 for NeoForge 1.21.1 built from Almighty main at
-  `082f4b2` (the server bridge and the optional client voice part), public release later. On the server and on
-  players' clients. sha256 `ac9f4e77ca5a2d4d2761a01f266fb881cfda25f5472d2aac7cdf7de64a3758bd`.
-- `incoming-3.15.0-rc.3+d9319a8274.jar`: Incoming 3.15.0 test build for NeoForge 1.21.1, built from Incoming main at
-  `d9319a827` (3.15.0 with the release audit fixes): play-tested on the friends' server, not released.
-  Leaves when Incoming 3.15.0 is released. sha256 `10ebd0dde731f6653b3895e0e3df22da6a30d589d122aa0c1b3057e01ee3b9e5`.
+- `almighty-1.0.0+1.21.1-neoforge-440ab70.jar`: Almighty 1.0.0 for NeoForge 1.21.1 from the Almighty 1.0.0 install kit
+  (Almighty commit `440ab70`; the server bridge and the optional client voice part), public release later. On the
+  server and on players' clients. sha256 `15347dd39c9966b8f049effb289472876a7dfff9d6a920489cbedbb88680305e`.
+- `incoming-3.15.0-rc.4+f16a21375a.jar`: Incoming 3.15.0 test build for NeoForge 1.21.1, built from Incoming main at
+  `f16a2137` (3.15.0 with the guided-flight fix #894): played with friends, not released.
+  Leaves when Incoming 3.15.0 is released. sha256 `c5c5ea7e6e711256cf7a75ccfbbe9ded8c22d7521d72fa839e23ba1433312d3a`.
 - `osdiag-1.0.2.jar`: Open Skies Diagnostics 1.0.2, the friends' pack's own debug recorder (source `diag/`, built
   with `cd diag && ./gradlew build`; README.md, "Отладка"). It has no public release: it stays here.
   sha256 `8cb73d9ec03dbe7973a2376ffb8622e891f68cb5dd9a482c3f51073349b7496a`.
