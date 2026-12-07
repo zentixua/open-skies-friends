@@ -80,7 +80,7 @@ Procedures: the `game-servers` skill. Live state (ports in use, settings, golden
   10–16 min). `maps` keeps the feedback gamerules (`sendCommandFeedback`, `commandBlockOutput`, …) at vanilla
   defaults on every map and golden.
   The Almighty game master of 25565 is a clean install of Almighty's archive by its INSTALL.md (Artem, 07.12: every
-  Almighty setting at its default; only the ElevenLabs key and the Claude account carry over between installs). GM
+  Almighty setting at its default except the settings below; only the ElevenLabs key and the Claude account carry over between installs). GM
   host (Node): `~/almighty` links to the unpacked archive's `almighty/` with `mcp/gm/host` built (`npm ci && npm run
   build`); settings `~/host.toml` from `host.example.toml` with only `url` (`http://127.0.0.1:25650`), `token_file`
   (25565's `config/almighty/token`) and `state_dir` (`~/.local/state/almighty-gm-host`; failures in `host.jsonl`
@@ -97,11 +97,13 @@ Procedures: the `game-servers` skill. Live state (ports in use, settings, golden
   25565 starts (`systemctl --user enable --now almighty-gm-host almighty-gm-failover`).
   The ElevenLabs key for the GM's voice is 25565's `config/almighty/voice.key` (mode 600; log "Almighty voice:
   elevenlabs key loaded"); save it before a reinstall and put it back after the first start.
-  The only non-default mod setting: 25565's `config/almighty-common.toml` sets `[bridge] host = "0.0.0.0"` and
+  Non-default settings: 25565's `config/almighty-common.toml` sets `[bridge] host = "0.0.0.0"` and
   `allow_plain_http_off_loopback = true`, because the mod's default 127.0.0.1 is the Crafty container's own loopback
   (Almighty's hosting guide names this case); Docker publishes 25650 on the host's loopback only, so the plain-HTTP
-  warning in the log is expected. On this offline-mode server the first owner is set in the server console
-  (`/almighty owner add ZentixUA`); rights and tone Artem gives the GM himself, in words.
+  warning in the log is expected. `config/almighty/policy.toml` has `identity = "offline"` (Artem, 04.12 and 07.12):
+  with `online-mode=false` the default `auto` verifies nobody, so even the owner would be a guest; the whitelist and
+  TrueUUID guard logins, so names are trusted (applies live with console `almighty reload`). The owner is set in the
+  server console (`almighty owner add ZentixUA`); rights and tone Artem gives the GM himself, in words.
   Claude account: Artem's claude2 or claude3, whichever has quota. Their `claude setup-token` tokens are
   `~/.config/almighty-gm/claude2.token` and `claude3.token` (Artem's; never opened, printed or copied);
   `active.token` is a symlink to one of them, read by the host's wrapper.
