@@ -79,33 +79,29 @@ Procedures: the `game-servers` skill. Live state (ports in use, settings, golden
   prep server 25572, never on 25565 or the active map; the active map rebuilds its LODs at its own restart (about
   10–16 min). `maps` keeps the feedback gamerules (`sendCommandFeedback`, `commandBlockOutput`, …) at vanilla
   defaults on every map and golden.
-  The Almighty game master of 25565 (Almighty 1.0.0 from the pack, installed and updated by its archive's INSTALL.md) is Almighty's GM
-  host (Node): `~/almighty` checked out at the jar's commit with `mcp/gm/host` built (`npm ci && npm run build`),
-  settings `~/.config/almighty-gm/host.toml` (bridge `127.0.0.1:25650`, `max_live = 8` for the shared host,
-  `budget_usd_per_hour = 0`, opus, effort low), agent `gm` token = 25565's `config/almighty/token`
-  (`ALMIGHTY_TOKEN_FILE`), state `~/.local/state/almighty-gm-host` (failures in `host.jsonl` there; the journal gets
-  little). User unit `almighty-gm-host` (MemoryHigh 6G, MemoryMax 7G, OOMScoreAdjust 1000, Nice 10) starts it through
-  `~/.local/libexec/almighty-gm-host.sh`, which exports `CLAUDE_CODE_OAUTH_TOKEN` from `active.token`; a restart
-  touches only the GM. Each mind runs in a box of its own with Claude Code's full toolset (`isolation = "box"`):
-  bubblewrap, socat and ripgrep are user-local in `~/.local/pkg` (links in `~/.local/bin`), boxes need
-  unprivileged user namespaces (`kernel.apparmor_restrict_unprivileged_userns = 0`, Ubuntu's default is 1), set by
-  Artem as root and kept across reboots in `/etc/sysctl.d/60-almighty-userns.conf`; without it the host runs with "No
-  workspace boxes" (minds keep only the bridge); `[workspace]
-  deny_read` names 25565's server folder, because the host reads the token from it; a box takes up to 1 GB
-  (`mem_mb` default). Check: `node dist/src/main.js --config ~/.config/almighty-gm/host.toml --check` (every line
-  `ok`, ten `box:` lines among them) and console `/almighty minds` ("host connected", no "No workspace boxes").
+  The Almighty game master of 25565 is a clean install of Almighty's archive by its INSTALL.md (Artem, 07.12: every
+  Almighty setting at its default; only the ElevenLabs key and the Claude account carry over between installs). GM
+  host (Node): `~/almighty` links to the unpacked archive's `almighty/` with `mcp/gm/host` built (`npm ci && npm run
+  build`); settings `~/host.toml` from `host.example.toml` with only `url` (`http://127.0.0.1:25650`), `token_file`
+  (25565's `config/almighty/token`) and `state_dir` (`~/.local/state/almighty-gm-host`; failures in `host.jsonl`
+  there) set. User unit `almighty-gm-host` (the archive's unit, plus a MemoryHigh 6G / MemoryMax 7G drop-in for the
+  shared host) starts it through `~/.local/libexec/almighty-gm-host.sh`, which exports `CLAUDE_CODE_OAUTH_TOKEN` from
+  `active.token`; a restart touches only the GM. Minds run in boxes with Claude Code's toolset: bubblewrap, socat and
+  ripgrep are user-local in `~/.local/pkg` (links in `~/.local/bin`), boxes need unprivileged user namespaces
+  (`kernel.apparmor_restrict_unprivileged_userns = 0`, set by Artem as root, kept in
+  `/etc/sysctl.d/60-almighty-userns.conf`; without it the host reports "No workspace boxes"). Check:
+  `node dist/src/main.js --config ~/host.toml --check` (every line `ok`) and console `/almighty minds` ("host
+  connected"). netcup has no `unzip`: unpack archives with `python3 -m zipfile -e`.
   The host and the failover unit below are enabled only while 25565 runs: with 25565 stopped both are disabled
   (`systemctl --user disable --now almighty-gm-failover almighty-gm-host`), and they are enabled again right after
   25565 starts (`systemctl --user enable --now almighty-gm-host almighty-gm-failover`).
   The ElevenLabs key for the GM's voice is 25565's `config/almighty/voice.key` (mode 600; log "Almighty voice:
-  elevenlabs key loaded").
-  Its sessions have no shell, file or web tools: what the GM does goes through the server's rights and journal.
-  The bridge reaches the host only because 25565's `config/almighty-common.toml` sets `[bridge] host = "0.0.0.0"` and
-  `allow_plain_http_off_loopback = true` (the mod's default 127.0.0.1 is the container's own loopback; Docker
-  publishes 25650 on the host's loopback only, so the plain-HTTP warning in the log is expected).
-  25565's `config/almighty/policy.toml` has `identity = "offline"` (Artem, 04.12): with `online-mode=false` the
-  default `auto` verifies nobody, so even the owner ZentixUA would be a guest; the whitelist and TrueUUID guard logins,
-  so names are trusted. Owner: ZentixUA (`owners` holds his premium UUID).
+  elevenlabs key loaded"); save it before a reinstall and put it back after the first start.
+  The only non-default mod setting: 25565's `config/almighty-common.toml` sets `[bridge] host = "0.0.0.0"` and
+  `allow_plain_http_off_loopback = true`, because the mod's default 127.0.0.1 is the Crafty container's own loopback
+  (Almighty's hosting guide names this case); Docker publishes 25650 on the host's loopback only, so the plain-HTTP
+  warning in the log is expected. On this offline-mode server the first owner is set in the server console
+  (`/almighty owner add ZentixUA`); rights and tone Artem gives the GM himself, in words.
   Claude account: Artem's claude2 or claude3, whichever has quota. Their `claude setup-token` tokens are
   `~/.config/almighty-gm/claude2.token` and `claude3.token` (Artem's; never opened, printed or copied);
   `active.token` is a symlink to one of them, read by the host's wrapper.
@@ -115,7 +111,7 @@ Procedures: the `game-servers` skill. Live state (ports in use, settings, golden
   it checks the active token with one tiny Haiku request (one check round per 10 min at most) and, when it is out of quota
   ("You've hit your … limit") or rejected (401), switches to the other account if that one answers. Both out: it
   stays and logs it. The GM has no `maps` command.
-  `~/airstrike-server/bin/airstrike-world` still calls the deleted old clone and `gm-token` for its bridge reload:
+  `~/airstrike-server/bin/airstrike-world` still calls a deleted old clone and `gm-token` for its bridge reload:
   repoint it to `~/almighty` and the new token before using it.
   25567 is Artem's separate Silo build server; the play server's `silo` map is a snapshot of it.
 - `maps list` marks a map or golden NOT READY when its world lacks `xaeromap.txt`, its `lss-lod` store was built for
