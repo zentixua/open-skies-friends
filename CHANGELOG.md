@@ -3,6 +3,21 @@
 Each released version of Open Skies. A new `version` in `pack/pack.toml` needs its section here; CI builds the
 GitHub release notes from it (`tools/release_notes.py`).
 
+## 1.1.0
+
+- Limitless Chat: chat messages and commands are no longer cut at 256 characters. Commands take up to 32,500 characters,
+  chat messages up to 500 (operators up to 32,500); a counter in the chat
+  box shows the length. Long messages from others stay in the chat as they are, not folded into a book.
+
+## 1.0.6
+
+- Sophisticated Core 1.5.44 and Sophisticated Storage 1.6.24.
+
+## 1.0.5
+
+- Incoming 3.14.2: no haze line at eye level after a nuke, the old dust cloud stays dense from inside, no mushroom
+  dust underground ([release notes](https://github.com/zentixua/incoming/releases/tag/v3.14.2)).
+
 ## 1.0.4
 
 - B opens the backpack (Sophisticated Backpacks' own key); Point Blank's fire mode moves to Alt+B.

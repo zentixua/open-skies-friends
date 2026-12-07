@@ -92,7 +92,7 @@ cd pack && packwiz mr export      # → Open Skies-<версия>.mrpack
 | камеры и экраны | Vista (+ Moonlight Lib): телевизоры из блоков показывают живую картинку с камеры-видоискателя (ниже); Iris Bonk (только у игрока): экраны Vista и другие шейдеры модов не чернеют с шейдерпаком |
 | выживание и исследование (из публичной сборки) | Farmer's Delight и Create: Central Kitchen (+ Create: Dragons Plus), Sophisticated Backpacks и Storage (+ Sophisticated Core), Lootr (у каждого игрока свой лут в сундуках), Comforts (спальники и гамаки), AppleSkin; подземелья, храмы, крепости и мосты YUNG's (+ YUNG's API), деревни Towns and Towers (+ Cristel Lib) |
 | мультиплеер и удобство (из публичной сборки) | Open Parties and Claims (приваты и группы: `'` или `/openpac-claims`), Simple Voice Chat (голосовой чат, по выбору: при импорте `.mrpack` без галочки; на наших серверах работает), Chunky (прогрузка мира заранее), Clumps (опыт падает кучками), Better Advancements, Controlling (+ Searchables; поиск в «Управлении»; оба только у игрока) |
-| мультиплеер и удобство | Essential, TrueUUID (вход на сервер, ниже), LAN Server Properties (временно, ниже), JEI (+ MezzConfig), Jade, Jade Sable Compat, Xaero's Minimap и World Map, Create – Xaero's map, GraveStone и его патч для Sable, Mouse Tweaks, No Chat Reports, MapSyncer (вся карта сервера в Xaero) |
+| мультиплеер и удобство | Essential, TrueUUID (вход на сервер, ниже), LAN Server Properties (временно, ниже), JEI (+ MezzConfig), Jade, Jade Sable Compat, Xaero's Minimap и World Map, Create – Xaero's map, GraveStone и его патч для Sable, Mouse Tweaks, No Chat Reports, Limitless Chat (длинные сообщения и команды в чате), MapSyncer (вся карта сервера в Xaero) |
 | запись (по выбору) | Flashback, Flashback NeoForge Fixed, Sinytra Connector |
 | клавиши | Default Options (+ Balm): раскладка сборки (ниже) |
 | замер производительности | spark: на сервере `/spark tps`, `/spark health`, `/spark profiler` (операторы), у себя в клиенте — `/sparkc` |
@@ -231,6 +231,9 @@ Open Skies Diagnostics (`diag/`, jar в `jars/`) записывает кажду
   каждом запуске с Iris (и Veil у Contraption Lights) показывает экран-предупреждение и советует Iris Bonk. Iris Bonk в
   сборке есть (экспериментальный: без него с шейдерпаком экран Vista чёрный); он меняет, как Iris обращается с шейдерами
   всех модов, в том числе Incoming, — если что-то сломается, убираем его первым.
+- `config/limitless-client.json` — значения Limitless Chat по умолчанию, кроме `enable_read_more = false`. По умолчанию
+  мод сворачивает каждую входящую строку длиннее 256 знаков в ссылку «Read More», которая открывает книгу: длинные
+  ответы ведущего и сообщения других игроков прятались бы за щелчком.
 - `config/defaultoptions/keybindings.txt` — раскладка клавиш сборки (ниже).
 - `config/osdiag.properties` — запись отладки включена и адрес приёмника на нашем сервере (выше, «Отладка»). Ключ в
   файле не секрет: он только отсекает случайные запросы сканеров.
@@ -349,6 +352,7 @@ Default Options — только у игроков. Его библиотека 
 
 | версия | мод | что изменилось |
 |---|---|---|
+| 0.3.22 | incoming-3.15.0-rc.4+f16a21375a.jar | Длинные сообщения в чате (Limitless Chat): команда, например `/gm` ведущему, — до 32 500 знаков, обычное сообщение — до 500 (у операторов до 32 500); счётчик знаков в строке чата. Длинные сообщения других остаются в чате как есть. Мод нужен и игре, и серверу: серверу — после перезапуска. |
 | 0.3.21 | incoming-3.15.0-rc.4+f16a21375a.jar | Обновление Almighty: ведущий получил полный набор инструментов Claude Code в своей отдельной песочнице на сервере, голосовое сообщение ведущему доходит целиком (до 2000 знаков). Серверу — после перезапуска. |
 | 0.3.20 | incoming-3.15.0-rc.4+f16a21375a.jar | Тестовая версия Incoming 3.15.0 rc.4: крылатая ракета и Шахед летают плавно, без рывков и тряски, повороты и пикирование как у настоящего планера. Almighty 1.0.0 поставлен на сервер с чистого листа: ведущий начинает заново, голос ведущего прежний. Ещё не выпущено, проверяем с друзьями. Серверу — после перезапуска. |
 | 0.3.19 | incoming-3.15.0-rc.3+d9319a8274.jar | Тестовая версия Incoming 3.15.0 rc.3: исправления дыма, ПВО, скоростей и звука, пикирования Шахеда. Ещё не выпущена, проверяем с друзьями. Серверу — после перезапуска. |
