@@ -73,7 +73,7 @@ metafile = true
 
 [[files]]
 file = "mods/almighty.pw.toml"
-hash = "bb465cb4f36011544f8fa8b042e11951de249040b30cfeb90868110e1ac0bbd2"
+hash = "74e10546a1c44ffa735608a094f05c84ceb2d6bce4fd9180b02d44f2ccedca2a"
 metafile = true
 
 [[files]]
@@ -298,7 +298,7 @@ metafile = true
 
 [[files]]
 file = "mods/incoming.pw.toml"
-hash = "634363ba1556aeede4b1ab3bc9ca38c50f2dc821d28f96ec592211670d614177"
+hash = "dd7b7d3efe2f55de65e1388bb53f48b74c6f34864c258342a59afafd061c7a2e"
 metafile = true
 
 [[files]]
