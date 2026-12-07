@@ -87,8 +87,10 @@ Procedures: the `game-servers` skill. Live state (ports in use, settings, golden
   little). User unit `almighty-gm-host` (MemoryHigh 6G, MemoryMax 7G, OOMScoreAdjust 1000, Nice 10) starts it through
   `~/.local/libexec/almighty-gm-host.sh`, which exports `CLAUDE_CODE_OAUTH_TOKEN` from `active.token`; a restart
   touches only the GM. Each mind runs in a box of its own with Claude Code's full toolset (`isolation = "box"`):
-  bubblewrap, socat and ripgrep are user-local in `~/.local/pkg` (links in `~/.local/bin`), netcup allows
-  unprivileged user namespaces (`kernel.apparmor_restrict_unprivileged_userns = 0`), no root needed; `[workspace]
+  bubblewrap, socat and ripgrep are user-local in `~/.local/pkg` (links in `~/.local/bin`), boxes need
+  unprivileged user namespaces (`kernel.apparmor_restrict_unprivileged_userns = 0`, Ubuntu's default is 1), set by
+  Artem as root and kept across reboots in `/etc/sysctl.d/60-almighty-userns.conf`; without it the host runs with "No
+  workspace boxes" (minds keep only the bridge); `[workspace]
   deny_read` names 25565's server folder, because the host reads the token from it; a box takes up to 1 GB
   (`mem_mb` default). Check: `node dist/src/main.js --config ~/.config/almighty-gm/host.toml --check` (every line
   `ok`, ten `box:` lines among them) and console `/almighty minds` ("host connected", no "No workspace boxes").
