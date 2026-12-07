@@ -80,7 +80,7 @@ Procedures: the `game-servers` skill. Live state (ports in use, settings, golden
   10–16 min). `maps` keeps the feedback gamerules (`sendCommandFeedback`, `commandBlockOutput`, …) at vanilla
   defaults on every map and golden.
   The Almighty game master of 25565 is a clean install of Almighty's archive by its INSTALL.md (Artem, 07.12: every
-  Almighty setting at its default but the two below; only the ElevenLabs key and the Claude account carry over between installs). GM
+  Almighty setting at its default except the settings below; only the ElevenLabs key and the Claude account carry over between installs). GM
   host (Node): `~/almighty` links to the unpacked archive's `almighty/` with `mcp/gm/host` built (`npm ci && npm run
   build`); settings `~/host.toml` from `host.example.toml` with only `url` (`http://127.0.0.1:25650`), `token_file`
   (25565's `config/almighty/token`) and `state_dir` (`~/.local/state/almighty-gm-host`; failures in `host.jsonl`
