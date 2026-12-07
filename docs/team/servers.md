@@ -79,15 +79,19 @@ Procedures: the `game-servers` skill. Live state (ports in use, settings, golden
   prep server 25572, never on 25565 or the active map; the active map rebuilds its LODs at its own restart (about
   10–16 min). `maps` keeps the feedback gamerules (`sendCommandFeedback`, `commandBlockOutput`, …) at vanilla
   defaults on every map and golden.
-  The Almighty game master of 25565 (Almighty 1.0.0 from the pack, installed by its INSTALL.md) is Almighty's GM
+  The Almighty game master of 25565 (Almighty 1.0.0 from the pack, installed and updated by its archive's INSTALL.md) is Almighty's GM
   host (Node): `~/almighty` checked out at the jar's commit with `mcp/gm/host` built (`npm ci && npm run build`),
   settings `~/.config/almighty-gm/host.toml` (bridge `127.0.0.1:25650`, `max_live = 8` for the shared host,
   `budget_usd_per_hour = 0`, opus, effort low), agent `gm` token = 25565's `config/almighty/token`
   (`ALMIGHTY_TOKEN_FILE`), state `~/.local/state/almighty-gm-host` (failures in `host.jsonl` there; the journal gets
-  little). User unit `almighty-gm-host` (MemoryMax 3400M, OOMScoreAdjust 1000, Nice 10) starts it through
+  little). User unit `almighty-gm-host` (MemoryHigh 6G, MemoryMax 7G, OOMScoreAdjust 1000, Nice 10) starts it through
   `~/.local/libexec/almighty-gm-host.sh`, which exports `CLAUDE_CODE_OAUTH_TOKEN` from `active.token`; a restart
-  touches only the GM. Check: `node dist/src/main.js --config ~/.config/almighty-gm/host.toml --check` (every line
-  `ok`) and console `/almighty minds` ("host connected").
+  touches only the GM. Each mind runs in a box of its own with Claude Code's full toolset (`isolation = "box"`):
+  bubblewrap, socat and ripgrep are user-local in `~/.local/pkg` (links in `~/.local/bin`), netcup allows
+  unprivileged user namespaces (`kernel.apparmor_restrict_unprivileged_userns = 0`), no root needed; `[workspace]
+  deny_read` names 25565's server folder, because the host reads the token from it; a box takes up to 1 GB
+  (`mem_mb` default). Check: `node dist/src/main.js --config ~/.config/almighty-gm/host.toml --check` (every line
+  `ok`, ten `box:` lines among them) and console `/almighty minds` ("host connected", no "No workspace boxes").
   The host and the failover unit below are enabled only while 25565 runs: with 25565 stopped both are disabled
   (`systemctl --user disable --now almighty-gm-failover almighty-gm-host`), and they are enabled again right after
   25565 starts (`systemctl --user enable --now almighty-gm-host almighty-gm-failover`).
