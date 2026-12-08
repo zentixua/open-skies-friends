@@ -79,13 +79,13 @@ Procedures: the `game-servers` skill. Live state (ports in use, settings, golden
   prep server 25572, never on 25565 or the active map; the active map rebuilds its LODs at its own restart (about
   10–16 min). `maps` keeps the feedback gamerules (`sendCommandFeedback`, `commandBlockOutput`, …) at vanilla
   defaults on every map and golden.
-  The Almighty game master of 25565 is a clean install of Almighty's archive by its INSTALL.md (Artem, 07.12: every
+  The Almighty game master of 25565 is a clean install of Almighty by its INSTALL.md (Artem, 07.12: every
   Almighty setting at its default except the settings below; only the ElevenLabs key and the Claude account carry over between installs). GM
-  host (Node): `~/almighty` links to the unpacked archive's `almighty/` (in-place update archives copy their changed
-  files over it) with `mcp/gm/host` built (`npm ci && npm run
+  host (Node): `~/almighty` links to a git clone of the installed Almighty release tag (`~/almighty-<version>`) with
+  `mcp/gm/host` built (`npm ci && npm run
   build`); settings `~/host.toml` from `host.example.toml` with only `url` (`http://127.0.0.1:25650`), `token_file`
   (25565's `config/almighty/token`) and `state_dir` (`~/.local/state/almighty-gm-host`; failures in `host.jsonl`
-  there) set. User unit `almighty-gm-host` (the archive's unit, plus a MemoryHigh 6G / MemoryMax 7G drop-in for the
+  there) set. User unit `almighty-gm-host` (the release's unit, plus a MemoryHigh 6G / MemoryMax 7G drop-in for the
   shared host) starts it through `~/.local/libexec/almighty-gm-host.sh`, which exports `CLAUDE_CODE_OAUTH_TOKEN` from
   `active.token`; a restart touches only the GM. Minds run in boxes with Claude Code's toolset: bubblewrap, socat and
   ripgrep are user-local in `~/.local/pkg` (links in `~/.local/bin`), boxes need unprivileged user namespaces
@@ -101,7 +101,7 @@ Procedures: the `game-servers` skill. Live state (ports in use, settings, golden
   Non-default settings: 25565's `config/almighty-common.toml` sets `[bridge] host = "0.0.0.0"` and
   `allow_plain_http_off_loopback = true`, because the mod's default 127.0.0.1 is the Crafty container's own loopback
   (Almighty's hosting guide names this case); Docker publishes 25650 on the host's loopback only, so the plain-HTTP
-  warning in the log is expected. `[minds] quiet_s = 0` there too, as Almighty's update instructions set it.
+  warning in the log is expected.
   `config/almighty/policy.toml` has `identity = "offline"` (Artem, 04.12 and 07.12):
   with `online-mode=false` the default `auto` verifies nobody, so even the owner would be a guest; the whitelist and
   TrueUUID guard logins, so names are trusted (applies live with console `almighty reload`). The owner is set in the
