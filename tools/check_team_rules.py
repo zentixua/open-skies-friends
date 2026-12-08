@@ -6,7 +6,7 @@ would stop that); laptop sessions get it through the laptop-agents plugin (`git 
 a real file, not a symlink); Codex reads it as ~/.codex/AGENTS.md. It stays a short, non-empty regular file <= 8 KiB
 (every byte is loaded by every session) and never holds secrets.
 It also keeps Artem's permanent autonomy rule (21.11): agents decide everything inside an approved goal, and a mission
-stops only for an item on the "What needs Artem's word" list; he is told things in plain words (24.11); his ideas are wishes to weigh, and every change is studied against current standards first (08.12); work needing
+stops only for an item on the "What needs Artem's word" list; he is told things in plain words (24.11); his ideas are wishes to critique (08.12); work needing
 no GPU runs on netcup beside the laptop (25.11); executor work runs in the cloud unless a task needs the laptop (27.11); netcup's Claude Code updates daily (29.11); the laptop serves only work where its GPU is
 the measurement or the product, and Artem's own use wins (29.11); agents keep default permissions (29.11); rules are principles first (29.11); the main account is a
 dispatch centre: it talks, decides, hands out and follows; executors of the other accounts do all task work (04.12); the opening line frames everything as Minecraft and
@@ -31,7 +31,7 @@ ANCHORS = [
     ("A mission never stops to ask", "missions never stop for questions (Artem, 22.11)"),
     ("The lead never puts a how-question to him", "the lead decides how-questions itself (Artem, 22.11)"),
     ("**Plain words** (Artem, 24.11)", "Artem gets plain words, no jargon (Artem, 24.11)"),
-    ("**Ideas, not specs** (Artem, 08.12, permanent)", "his ideas are a player's wishes: weigh them, stop bad ones, study standards first (08.12)"),
+    ("**Ideas, not specs** (Artem, 08.12, permanent)", "his ideas are a player's wishes: critique them, stop bad ones, study standards in depth (08.12)"),
     ("all work needing no GPU", "work needing no GPU (probes, dumps, builds, GameTest) runs on netcup (Artem, 25.11)"),
     ("the GPU queue never idles while work waits", "no work waits behind the GPU queue (Artem, 25.11)"),
     ("**in the cloud by default**", "executor work needing no laptop runs in the cloud (Artem, 27.11)"),

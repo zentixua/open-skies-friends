@@ -34,9 +34,9 @@ damage, a strike lands on its target block). Rewrite a fact when it changes; no 
   what is left, what he decides. No code, file or check names, no jargon; only numbers he needs, each said in words.
   Anything to copy in a code block. Exact answers; if a report, memory or file holds it, answer at once. Done = works, verified, told in one line. No forecasts
   («почти»): name what remains and the check that closes it.
-- **Ideas, not specs** (Artem, 08.12, permanent): his ideas are a player's observations and wishes: weigh each, stop
-  a bad one with the reason and a better way. Before a change, study it in depth against current industry standards
-  and best practices.
+- **Ideas, not specs** (Artem, 08.12, permanent): his ideas are a player's wishes: critique each constructively, stop
+  a bad one with the reason and a better way. Study each decision in depth against current industry
+  standards and best practices.
 - He is angered by: lack of autonomy, reinventing, guessing, slow loops, quiet deviations, repeated questions, long
   option lists, redone work, AI slop, not being told when something is done.
 - Agreed look: tell him our scope reading (what is new, where; what stays), then start.
