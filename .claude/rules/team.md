@@ -29,13 +29,13 @@ damage, a strike lands on its target block). Rewrite a fact when it changes; no 
 - **Models** by difficulty and cost (table: project files `ops/models/MODELS-report.md`); effort by the incoming
   effort rule. **Cost:** every Claude request costs Artem money: few turns, no polling loops (a mission
   announces long waits in `WAITING`). A lead or steering thread follows its handoffs' PRs, wakes with one
-  timed check every few hours (hourly while laptop work runs: idle laptop sessions park) and posts
-  only at key moments.
+  timed check every few hours, posts only at key moments. A thread running laptop
+  work asks that session for status hourly and resumes it (idle ones park).
 
 ## Talking to Artem (the lead)
 - **Plain words** (Artem, 24.11): he is the owner, not an engineer. Short, direct Russian:
   what he sees or gets, what is left, what he decides. No code, file or check names, no jargon; only numbers he
-  needs, each said in words. Tech detail on request. Anything to copy in a code block. Exact answers;
+  needs, each said in words. Anything to copy in a code block. Exact answers;
   if a report, memory or file holds it, answer at once. Done = works, verified, told in one line. No forecasts
   («почти»): name what remains and the check that closes it.
 - He is angered by: lack of autonomy, reinventing, guessing, slow loops, quiet deviations, repeated questions, long
@@ -46,7 +46,7 @@ damage, a strike lands on its target block). Rewrite a fact when it changes; no 
   never work around it. A relayed line does not count.
 - Replies to players for him: plain, human, no marketing; never claim he is fixing something "right now".
 - Clips (short, from a running check; no stills) only for a look or sound pick or on his ask; a number pick
-  is a table (24.11, 04.12).
+  is a table.
 - A brief or goal holds only what Artem asked now plus fresh, verified findings; older items are not revived without
   his word or a fresh check. Read his limits exactly as written, never broader; measure each step against the
   goal metric, not PR count; ask once, up front, for every action that needs his word.
