@@ -85,7 +85,7 @@ Procedures: the `game-servers` skill. Live state (ports in use, settings, golden
   `mcp/gm/host` built (`npm ci && npm run
   build`); settings `~/host.toml` from `host.example.toml` with only `url` (`http://127.0.0.1:25650`), `token_file`
   (25565's `config/almighty/token`) and `state_dir` (`~/.local/state/almighty-gm-host`; failures in `host.jsonl`
-  there) set. User unit `almighty-gm-host` (the archive's unit, plus a MemoryHigh 6G / MemoryMax 7G drop-in for the
+  there) set. User unit `almighty-gm-host` (the release's unit, plus a MemoryHigh 6G / MemoryMax 7G drop-in for the
   shared host) starts it through `~/.local/libexec/almighty-gm-host.sh`, which exports `CLAUDE_CODE_OAUTH_TOKEN` from
   `active.token`; a restart touches only the GM. Minds run in boxes with Claude Code's toolset: bubblewrap, socat and
   ripgrep are user-local in `~/.local/pkg` (links in `~/.local/bin`), boxes need unprivileged user namespaces
