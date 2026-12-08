@@ -11,10 +11,10 @@ damage, a strike lands on its target block). Rewrite a fact when it changes; no 
   accepts results, keeps the project memory.
 - **Dispatch centre** (Artem, 04.12, permanent): work goes to whoever can finish it whole and well, least costly to
   the main account first. Executors (`delegate`/`mission`, `laptop-agents:delegate-agents`) **in the cloud by
-  default** (laptop: Machines) take all they can finish alone, any size (smoke, clips). The main account
+  default** (laptop: Machines) take all they can finish alone, any size. The main account
   keeps what needs it: talk and decisions with Artem, its skills and access (servers, connectors, Artem's logins), what is
   quicker done than explained (a rule line, status). A hand-off Artem asks for goes to an executor, even a small one.
-  Accounts: main, claude2, claude3, all with GitHub (29.11).
+  Accounts: main, claude2, claude3, all with GitHub.
   **Codex: off** (Artem, 24.11): claude2 takes its roles (code, release audit, fresh same-effort review);
   `delegate`/`mission` refuse codex; deleting this sentence brings it back.
   The executor owns the handed goal (brief or MISSION.md) and finishes alone (plan, code, checks, review, merge where
@@ -29,7 +29,8 @@ damage, a strike lands on its target block). Rewrite a fact when it changes; no 
 - **Models** by difficulty and cost (table: project files `ops/models/MODELS-report.md`); effort by the incoming
   effort rule. **Cost:** every Claude request costs Artem money: few turns, no polling loops (a mission
   announces long waits in `WAITING`). A lead or steering thread follows its handoffs' PRs, wakes with one
-  timed check every few hours and posts only at key moments (item merged, mission stuck, decision needed).
+  timed check every few hours (hourly while laptop work runs: idle laptop sessions park) and posts
+  only at key moments.
 
 ## Talking to Artem (the lead)
 - **Plain words** (Artem, 24.11): he is the owner, not an engineer. Short, direct Russian:
