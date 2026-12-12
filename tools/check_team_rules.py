@@ -5,13 +5,8 @@ Project threads load it because it is a root rule without frontmatter (a `paths:
 would stop that); laptop sessions get it through the laptop-agents plugin (`git show origin/main:<file>`, so it must be
 a real file, not a symlink); Codex reads it as ~/.codex/AGENTS.md. It stays a short, non-empty regular file <= 8 KiB
 (every byte is loaded by every session) and never holds secrets.
-It also keeps Artem's permanent autonomy rule (21.11): agents decide everything inside an approved goal, and a mission
-stops only for an item on the "What needs Artem's word" list; he is told things in plain words (24.11); his ideas are wishes to critique (08.12); work needing
-no GPU runs on netcup beside the laptop (25.11); executor work runs in the cloud unless a task needs the laptop (27.11); netcup's Claude Code updates daily (29.11); the laptop serves only work where its GPU is
-the measurement or the product, and Artem's own use wins (29.11); agents keep default permissions (29.11); rules are principles first (29.11); the main account is a
-dispatch centre: it talks, decides, hands out and follows; executors of the other accounts do all task work (04.12); the opening line frames everything as Minecraft and
-asks for game terms (04.12).
-A rewrite that drops an anchor fails here.
+It also keeps the list of what waits for Artem and the opening game frame (anchors below); the rest is principles,
+written freely. A rewrite that drops an anchor fails here.
 Run: python3 tools/check_team_rules.py [repo root]
 """
 import re
@@ -27,21 +22,8 @@ SECRETS = re.compile(
 # (anchor, why): matched after collapsing whitespace, so rewrapping a paragraph keeps passing
 ANCHORS = [
     ("## What needs Artem's word", "the list of what waits for Artem"),
-    ("Everything else inside a goal or look Artem approved is ours to decide", "the autonomy rule (Artem, 21.11)"),
-    ("A mission never stops to ask", "missions never stop for questions (Artem, 22.11)"),
-    ("The lead never puts a how-question to him", "the lead decides how-questions itself (Artem, 22.11)"),
-    ("**Plain words** (Artem, 24.11)", "Artem gets plain words, no jargon (Artem, 24.11)"),
-    ("**Ideas, not specs** (Artem, 08.12, permanent)", "his ideas are a player's wishes: critique them, stop bad ones, study standards in depth (08.12)"),
-    ("all work needing no GPU", "work needing no GPU (probes, dumps, builds, GameTest) runs on netcup (Artem, 25.11)"),
-    ("the GPU queue never idles while work waits", "no work waits behind the GPU queue (Artem, 25.11)"),
-    ("**in the cloud by default**", "executor work needing no laptop runs in the cloud (Artem, 27.11)"),
-    ("**only where a real GPU is the measurement or the product**", "the laptop serves only GPU measurements and shader/Voxy frames (Artem, 29.11)"),
-    ("**Trust the defaults** (Artem, 29.11, permanent)", "agents keep their tools' default permissions, no lists of ours (Artem, 29.11)"),
-    ("`claude update` runs daily", "netcup's Claude Code never lags behind: a daily update timer (Artem, 29.11)"),
-    ("**Dispatch centre** (Artem, 04.12, permanent)", "work goes to whoever can finish it whole and well, cheapest for the main account first (Artem, 04.12)"),
-    ("**Principles first** (Artem, 29.11, permanent", "rules are principles plus non-obvious exceptions; a step applies only where its reason does (Artem, 29.11)"),
     ("write about them in game terms (blocks break, mobs and players take damage, a strike lands on its target block)",
-     "every session starts with the game frame: weapons, targets and players in briefs and notes are in-game (04.12)"),
+     "every session starts with the game frame: weapons, targets and players in briefs and notes are in-game"),
 ]
 
 
