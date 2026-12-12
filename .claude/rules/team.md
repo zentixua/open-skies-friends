@@ -64,3 +64,7 @@ Work on fresh copies of the reference maps; restarts, resets and live worlds onl
   stores, Reddit: `docs/team/media.md`.
 - Knowledge homes: incoming `AGENTS.md`, its `.claude/rules/<area>.md` and plugin skills for the mod; this file for team
   and operations; the lead's project memory for status. Executors change rules by PR and put status in their report.
+- Agent environment health: a weekly cloud scheduled task runs the full Claude Code diagnostics (doctor, prompt-audit,
+  skill-doctor, plugin validate, rule checks and sizes) and fixes every real finding by ordinary PR; settings,
+  permissions and anything on Artem's accounts or laptop go to him as one list in the issue "Agent diagnostics report".
+  Unfixed findings pile up into stale, contradictory rules that cost every session.
