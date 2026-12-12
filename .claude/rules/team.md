@@ -32,7 +32,8 @@ pointless work. Agents keep their tool's default permissions (Claude Code: auto)
 - An approved change ships straight (CI, merge, deploy, «готово») with only the checks it needs.
 
 ## What needs Artem's word
-Releases (his own word per release, not a relay) and anything public (GitHub release, Modrinth, CurseForge, YouTube,
+Mod releases (his own word per release, not a relay; the pack's automatic release of a merged version bump needs
+none) and anything public (GitHub release, Modrinth, CurseForge, YouTube,
 TikTok, public replies); contacting other authors; live servers and worlds; his game, instances, worlds and settings;
 deleting anything your task did not create; paid resources; new required pack mods; Claude permissions,
 `settings.json` and account-level hooks (plugin hooks go by ordinary PR); the Fable model. A refused laptop auto-mode
