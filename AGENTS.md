@@ -5,7 +5,7 @@ These project rules apply to every contributor, human or agent. Read this file i
 Our own "Open Skies" modpack in [packwiz](https://packwiz.infra.link/): Create, Create Aeronautics, Incoming,
 Voxy long-distance rendering (through Roxy), shaders, replay recording, and Almighty on the server. See README.md
 for the contents and installation. The mod is at https://github.com/zentixua/incoming;
-the Almighty host bridge (server only) is at https://github.com/zentixua/almighty.
+the Almighty host bridge (game master on the server, voice to it on players' clients) is at https://github.com/zentixua/almighty.
 
 This repository, `zentixua/open-skies-friends`, is the friends' pack and the home of the team rules
 (`.claude/rules/team.md`, `docs/team/`); `zentixua/open-skies` is the public Open Skies pack (English, a template for
@@ -38,12 +38,13 @@ Modrinth mod, the public ones included.
   `diag/` byte for byte (`cd diag && ./gradlew build`). Its uploads land on netcup (`diag-receiver.service`, port 25580,
   inbox `~/diag-inbox/`).
 - **Updates are automatic** (`.github/workflows/update.yml`, `tools/update_pack.py`): every 3 hours it picks up new
-  Incoming and Almighty releases, weekly (Monday 02:41 UTC) all Modrinth mods, as a new patch version with a
+  releases of unpinned GitHub-release mods (Incoming), weekly (Monday 02:41 UTC) all Modrinth mods, as a new patch version with a
   generated README row and English notes. build.yml checks it on branch `pack-update`, then pushes that commit to
   `main` and releases it; no PR or review round (there is no authored code). A failed update opens the issue
   "Automatic pack update failed". Do not open pack PRs for a mod release; to get one in at once, run `update`
-  manually. Pinned mods stay out: Voxy and Roxy (below) and Create, Sable, Create Aeronautics and Immersive Aircraft, which
-  Incoming's and Almighty's GameTests pin; update those by hand in a PR together with the mods' dev pins. A mod on a
+  manually. Pinned mods (`pin = true`) stay out: Voxy and Roxy (below); Create, Sable, Create Aeronautics and Immersive Aircraft,
+  which Incoming's and Almighty's GameTests pin (update them by hand in a PR together with the mods' dev pins); Almighty,
+  whose pre-releases `releases/latest` does not see; MapSyncer, kept on its tested beta. A mod on a
   release never moves to a beta or alpha (`update_pack.py stable`): Sodium pairs with Iris, and a Sodium build Iris does
   not support yet breaks shaders.
 - Keep the modpack clean and reliable: standard mechanisms, no workarounds; other mods' settings stay at their
@@ -60,7 +61,7 @@ Modrinth mod, the public ones included.
 - A commit ends with the `Co-Authored-By:` line of your own agent.
 - **Languages (Artem, 26.10).** Everything in the repository is in English: code, comments, log messages, CLAUDE.md,
   `.claude/rules`, AGENTS.md, internal docs, `tools/`, CI, commits and PRs. English plus Russian only for what players
-  need: the public docs (README, `docs/guide`, release notes, store pages) and the mod's interface (`en_us`/`ru_ru`).
+  need: the public docs (README, release notes, store pages).
   No mixing inside one file. Chat with Artem stays in Russian.
 
 ## Layout
@@ -102,7 +103,7 @@ cd pack && packwiz mr export              # .mrpack: one-time installation witho
 python3 tools/prism_instance.py           # dist/Open-Skies.zip: new auto-updating instance
 ```
 
-A new Incoming or Almighty release reaches the pack by itself within 3 hours (`update`); to start it now, dispatch the
+A new Incoming release reaches the pack by itself within 3 hours (`update`); to start it now, dispatch the
 `update.yml` workflow on `main` (`gh api -X POST repos/zentixua/open-skies-friends/actions/workflows/update.yml/dispatches
 -f ref=main`).
 
@@ -121,7 +122,7 @@ A new Incoming or Almighty release reaches the pack by itself within 3 hours (`u
   Artem's decision, 23.10).
 - For Modrinth shaderpacks, packwiz writes `side = "both"` (their environment is unspecified); set it to `"client"`.
 - Mods must have the correct `side`: the server installs the modpack with `-s server`, skipping `client` mods;
-  server-only mods (Almighty) use `side = "server"`, so players do not download them.
+  server-only mods (ServerCore) use `side = "server"`, so players do not download them.
 - A client mod with its own entries in registries that the server sends to players (sounds, particles, entities,
   items) must also be installed on the server (`side = "both"`) if the mod supports it. After joining a server,
   client-only entries have no id, so packets containing them cannot be encoded. Flashback records sounds that the
