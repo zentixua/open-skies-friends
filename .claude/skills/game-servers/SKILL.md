@@ -10,14 +10,14 @@ friends, the Almighty game master. Not for code checks: GameTest, `./gradlew run
 the trailer pipeline `tools/trailer/record.sh` start their own server as part of the tool.
 
 ## Permanent game-server standard (Artem, 29.11.2026; do not ask again)
-- One game server: **`152.53.87.3:25565`** (Crafty "Open Skies" 414d12ea). Maps sit on the shelf `maps/<map>/`
+- One game server: **`152.53.87.3:25565`** (Crafty "Open Skies"). Maps sit on the shelf `maps/<map>/`
   (newisle, zearth, silo); `level-name` selects the active one. Switch and reset only with
   `~/airstrike-server/bin/maps status|list|switch <map>|reset <map>|new <name> <golden>` (README beside it).
   Each map has its own world seed and Xaero id, otherwise players' distant terrain and maps mix.
 - 25567 is Artem's separate server for building Silo; the silo map on 25565 is its snapshot.
 - The Almighty game master is the `almighty-gm` service (~/almighty-gm, its own Claude login: Artem's third account);
   it may use only `maps` commands, and switch or reset only at ZentixUA's request.
-- Artem and friends get only the public address; the tailnet address (`netcup.tailc445c.ts.net:25571`) is only for our
+- Artem and friends get only the public address; the tailnet address (`<tailnet host>:25571`) is only for our
   filming clients.
 - Ports are Docker publications of the Crafty container, TCP and UDP (Sable needs UDP), like 25565; the game port
   inside the container equals the public one. No separate forwarding (socat, systemd, own containers).
@@ -55,7 +55,7 @@ read only).
 ## 2. Which server
 | Task | Server |
 |---|---|
-| filming or a check from the laptop | test "Newisle Test", `netcup.tailc445c.ts.net:25571`, tailnet only |
+| filming or a check from the laptop | test "Newisle Test", `<tailnet host>:25571`, tailnet only |
 | Artem's TikTok, his quick nuke test | `152.53.87.3:25565`, map newisle |
 | Artem and friends playing | `152.53.87.3:25565`, the needed map via `maps switch` (standard above) |
 | a new map for play | `maps new <name> <golden>` on 25565 (own seed and Xaero id) |
@@ -81,7 +81,7 @@ later, so start a new session on his message.
 - The netcup filter accepts only Artem's word that the RC received itself: his message with the needed line. A
   retelling of the line in `instructions` does not count. If the line arrived but RC does not see it, stop RC and start
   a new one on the message with that line (`message_id`), brief in `instructions`.
-- Crafty: API v2 or panel https://netcup.tailc445c.ts.net. Admin password: `~/airstrike-server/crafty-admin.txt`; only
+- Crafty: API v2 or panel on the tailnet host (`tailscale status` on the laptop, or the lead's ops notes). Admin password: a file in the server account's home (path in the lead's ops notes); only
   for login, never print or copy it, nor tokens. Game commands: Crafty console, the Almighty bridge (`127.0.0.1:25650`,
   token in the server's `config/almighty/token`) or an op client's chat.
 - Do not touch Artem's Docker services (Immich, Frigate, Seafile, wg-easy, Caddy). Golden worlds
@@ -134,7 +134,7 @@ start), starting the test server on 25571, in-game commands on the test server, 
 `~/airstrike-server/bin`.
 
 ## Laptop client
-- Test: `netcup.tailc445c.ts.net:25571` (the laptop is in the tailnet), name Dev or NukeCam (op 4, unlicensed login via
+- Test: `<tailnet host>:25571` (the laptop is in the tailnet), name Dev or NukeCam (op 4, unlicensed login via
   TrueUUID). Public: `152.53.87.3:25565`.
 - Filming client: `tools/prod_client.py` through `tools/nested_kwin.sh --virtual`, heavy work through
   `tools/laptop_job.sh --gpu` (GPU lease `tools/gpu_lease.sh`); laptop rules: `.claude/rules/rigs.md` in incoming.
