@@ -305,7 +305,7 @@ NeoForge запускает все действия на нажатой клав
 | Shift, Num 0, Num 1 | подробности, настройки и показ подсказки Jade |
 | Alt+C, Alt+Z, Alt+X | переложить из рюкзака в контейнер, на который смотришь; улучшения 1 и 2 вкл/выкл (Sophisticated Backpacks) |
 | Caps Lock, Alt+V, Alt+M | говорить, пока зажата; меню голосового чата; выключить микрофон (Simple Voice Chat) |
-| ' | меню Open Parties and Claims |
+| ', Alt+G | меню Open Parties and Claims; Alt+G — экран группы (чат и участники) |
 
 Без клавиши (у модов она есть по умолчанию): у Essential — зум (C: его заменяет Ok Zoomer), друзья (H), гардероб (B), скриншоты (I), подглядеть чат (Z), быстрое меню
 (G), эмоции (R): всё это есть в его меню; сохранить и загрузить панель творческого режима (C, X); перезагрузка шейдеров
@@ -352,6 +352,7 @@ Default Options — только у игроков. Его библиотека 
 
 | версия | мод | что изменилось |
 |---|---|---|
+| 0.3.34 | 3.15.2 | Все моды на последних версиях. Обновлены моды: 3D Skin Layers 1.12.0, AmbientSounds 6.4.0, Balm 21.0.68+neoforge-1.21.1, Cloth Config API 15.0.166+neoforge, Colorwheel 1.3.3+mc1.21.1, Contraption Lights (Bi-directional Coloured Dynamic Lights) 1.6.2, Create Propulsion: Simulated 2.1, CreativeCore 2.13.59, Entity Culling 1.12.3, Essential Mod 1.5.3, Euphoria Patches 1.11.7-r5.10.1-neoforge, Flashback Neoforge Fixed 1.0.26, Geckolib 4.9.6, LambDynamicLights - Dynamic Lights 4.8.12+1.21.1, LOD Server Support v0.24.1+neoforge+mc1.21.1, MezzConfig 0.7.4, Moonlight Lib 1.21.1-3.9.6, Not Enough Animations 1.12.8, Ok Zoomer 10.0.0-beta.15, Open Parties and Claims neoforge-1.21.1-0.34.1, Particle Rain v4.0.5+1.21.1-neoforge, Simple Voice Chat neoforge-1.21.1-2.6.28, Sophisticated Backpacks 1.21.1-3.26.27.2292, Sophisticated Core 1.21.1-1.5.49.2524, Sophisticated Storage 1.21.1-1.6.28.2278, Sound Physics Remastered neoforge-1.21.1-1.5.5, Vista 1.21.1-6.1.0, BSL Shaders 10.1.9, Complementary Shaders - Unbound r5.10.1. Новое: Alt+G — экран группы Open Parties and Claims (чат и участники). Sodium с дополнениями пока остаётся на 0.8.13: новый Sodium не запускается вместе с Sable. Обновление автоматическое. |
 | 0.3.33 | 3.15.2 | Almighty 1.0.0-alpha.3: много ботов больше не тормозят сервер (у всех вместе есть свой предел времени на такт), после вылета сервер стартует с включённой защитой от лагов; копировать огонь, жидкости и TNT ниже владельца можно только с его согласия. Мод нужен и игре, и серверу: серверу — после перезапуска. |
 | 0.3.32 | 3.15.2 | Incoming 3.15.2 ([заметки](https://github.com/zentixua/incoming/blob/main/docs/releases/3.15.2.md)). Обновление автоматическое. |
 | 0.3.31 | incoming-3.15.2-dev+be2ce2d0e3.jar | Итоговая тестовая сборка Incoming 3.15.2: всё из 0.3.30, а ещё дым и пыль удара не проходят сквозь стены и холмы (комната или дом рядом с попаданием остаются чистыми). Обновление автоматическое; серверу — после перезапуска. |

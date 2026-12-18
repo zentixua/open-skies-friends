@@ -44,7 +44,9 @@ Modrinth mod, the public ones included.
   "Automatic pack update failed". Do not open pack PRs for a mod release; to get one in at once, run `update`
   manually. Pinned mods (`pin = true`) stay out: Voxy and Roxy (below); Create, Sable, Create Aeronautics and Immersive Aircraft,
   which Incoming's and Almighty's GameTests pin (update them by hand in a PR together with the mods' dev pins); Almighty,
-  whose pre-releases `releases/latest` does not see; MapSyncer, kept on its tested beta. A mod on a
+  whose pre-releases `releases/latest` does not see; MapSyncer, kept on its tested beta; Sodium 0.8.13, Sodium Extra
+  and Reese's Sodium Options, because Sodium 0.8.14+ refuses Veil below 4.5.3 and Sable 2.0.6 carries Veil 4.3.2 (the
+  game stops at loading; the addons' newer builds need Sodium 0.8.14+): unpin the three once Sable carries Veil 4.5.3+. A mod on a
   release never moves to a beta or alpha (`update_pack.py stable`): Sodium pairs with Iris, and a Sodium build Iris does
   not support yet breaks shaders.
 - Keep the modpack clean and reliable: standard mechanisms, no workarounds; other mods' settings stay at their
