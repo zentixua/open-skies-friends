@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Automatic pack update for .github/workflows/update.yml.
 
-  releases  Point mods downloaded from GitHub releases (Incoming, Almighty) at their latest published release.
+  releases  Point mods downloaded from GitHub releases (Incoming) at their latest published release;
+            pinned ones (Almighty) are skipped.
   stable    Undo every Modrinth update (after `packwiz update --all`) that moves a mod from a release to a beta or alpha:
             packwiz takes the newest version of any type, and a pre-release of a mod on releases waits for its release.
             A mod already on a pre-release follows its newer versions.
