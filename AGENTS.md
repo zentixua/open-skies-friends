@@ -57,14 +57,14 @@ Modrinth mod, the public ones included.
 - GitHub releases are automatic: a new `version` on `main` becomes release `v<version>` (downloads without signing in
   at `releases/latest/download/Open-Skies.zip` and `…/Open-Skies.mrpack`).
   Other public steps (Modrinth, etc.) require Artem's explicit instruction.
-- Merge a ready PR yourself (as the task's owner; team roles: `.claude/rules/team.md`) after green CI and one review round by a model that did not write it. Review the diff
+- Merge a ready PR yourself (as the task's owner; team roles: `.claude/rules/team.md`) after green CI and one review round by a fresh session that did not write it. Review the diff
   and surrounding code, not the PR description. Only serious errors (wrong behaviour, a crash) block;
   everything else is optional.
 - A commit ends with the `Co-Authored-By:` line of your own agent.
 - **Languages (Artem, 26.10).** Everything in the repository is in English: code, comments, log messages, CLAUDE.md,
-  `.claude/rules`, AGENTS.md, internal docs, `tools/`, CI, commits and PRs. English plus Russian only for what players
-  need: the public docs (README, release notes, store pages).
-  No mixing inside one file. Chat with Artem stays in Russian.
+  `.claude/rules`, AGENTS.md, internal docs, `tools/`, CI (except job names, which checks and these rules refer to),
+  commits and PRs. English plus Russian only for what players need: the public docs (README, release notes, store
+  pages). No mixing inside one file. Chat with Artem stays in Russian.
 
 ## Layout
 

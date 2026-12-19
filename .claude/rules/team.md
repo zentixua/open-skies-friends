@@ -48,8 +48,8 @@ it in its report and finishes the rest.
 - **netcup** (12 vCPU, 31 GB, no GPU, no sudo; `ssh vps`, user ubuntu): game servers and heavy CPU work. Leave ≥ 4 GB
   free and never touch its other services. Details: `docs/team/servers.md`.
 - **Laptop zentixua-pc** (RTX 4060, 32 GB): only for a final pre-release check that needs a real GPU (frame cost,
-  shader-pack or Voxy frames) or when Artem asks. His own use wins: GPU jobs go through incoming
-  `laptop_job.sh --gpu --wait`. Repos in `/mnt/data/projects/`, temp in `$TMPDIR`. Never delete there: `mod/run/newisle-*`,
+  shader-pack or Voxy frames), diagnosing a reported GPU-side defect, or when Artem asks. His own use wins: GPU jobs
+  go through incoming `laptop_job.sh --gpu --wait`. Repos in `/mnt/data/projects/`, temp in `$TMPDIR`. Never delete there: `mod/run/newisle-*`,
   `mod/run/scenario`, `mod/run/film-war`, `release-media/music`, `tools/.trailer-cache`, `newisle-laptop.json`, `wt-*`,
   `mod/run/agents/*`.
 - Secrets: only Artem enters them; we never store or write them. Agent environment traps: `docs/team/agents.md`.
