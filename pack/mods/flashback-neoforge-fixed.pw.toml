@@ -1,16 +1,16 @@
 name = "Flashback Neoforge Fixed"
-filename = "flashback_neoforge_fixed-1.0.26.jar"
+filename = "flashback_neoforge_fixed-1.0.27.jar"
 side = "client"
 
 [download]
-url = "https://cdn.modrinth.com/data/QaOcZcLU/versions/OJ7eMCXL/flashback_neoforge_fixed-1.0.26.jar"
+url = "https://cdn.modrinth.com/data/QaOcZcLU/versions/5KTGTPIz/flashback_neoforge_fixed-1.0.27.jar"
 hash-format = "sha512"
-hash = "140778a71c0a46a6f8ae9a810c9bbaf99da1434422f4d89d9fb6762323e334d8d7a2352bda2c85c25475274c27fb3aa188008148b9037bb70c5c6a0f8869d169"
+hash = "f54c55193325f5e2a207ba418ffb946503949ed8d8ff7c5ea2b86a43e4436da751f1c53c8159cce096986e73a396df45f42955f5f790f5f6f79c5a576dab5ab2"
 
 [update]
 [update.modrinth]
 mod-id = "QaOcZcLU"
-version = "OJ7eMCXL"
+version = "5KTGTPIz"
 
 [option]
 optional = true
