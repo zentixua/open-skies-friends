@@ -117,7 +117,7 @@ A new Incoming release reaches the pack by itself within 3 hours (`update`); to 
   `Trying to access unbound value … create:…` (README's contents section). Remove this only once Create fixes it.
 - Roxy loads only `voxy-0.2.16-beta+1.21.11` (Modrinth `H3w2nVdU`): do not update Voxy until Roxy announces support
   for another version. Roxy and Voxy are optional, selected by default, and must be enabled or disabled together.
-  Voxy is pinned (`packwiz pin voxy`): `packwiz update --all` leaves it alone.
+  Both are pinned (`packwiz pin`): `packwiz update --all` leaves them alone.
 - GitHub caches raw files for up to 5 minutes: immediately after a merge, `pack.toml` and `index.toml` may come from
   different commits. packwiz-installer reports an incorrect index hash ("Quit", launch again later).
   Restart the server ~5 minutes after a merge.
