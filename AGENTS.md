@@ -22,7 +22,8 @@ setting of ours (the public `voxy-config.json`, Voxy distance 12, stays out). **
 commit, never squash or rebase**: a squashed merge loses the recorded join, and the next upstream merge would delete
 every friends-only mod and file. Two public commits are recorded as merged: `bcdf2ce` (the team rules' move) without
 its changes (`git merge -s ours`), `ca06b71` (the public switch) with only its new mods; never re-apply the rest. Public-only files (`CHANGELOG.md`, `LICENSE`, `tools/check_sources.py`, `docs/`
-outside `docs/team` and `docs/releases`) come along unchanged and are unused here. The weekly update updates every
+outside `docs/team`, `docs/releases` and `docs/install`) come along unchanged and are unused here; `docs/install` is
+ours: `tools/prism_instance.py` packs it into `Open-Skies.zip`. The weekly update updates every
 Modrinth mod, the public ones included.
 
 ## People and rules
@@ -116,7 +117,7 @@ A new Incoming release reaches the pack by itself within 3 hours (`update`); to 
   `Trying to access unbound value … create:…` (README's contents section). Remove this only once Create fixes it.
 - Roxy loads only `voxy-0.2.16-beta+1.21.11` (Modrinth `H3w2nVdU`): do not update Voxy until Roxy announces support
   for another version. Roxy and Voxy are optional, selected by default, and must be enabled or disabled together.
-  Voxy is pinned (`packwiz pin voxy`): `packwiz update --all` leaves it alone.
+  Both are pinned (`packwiz pin`): `packwiz update --all` leaves them alone.
 - GitHub caches raw files for up to 5 minutes: immediately after a merge, `pack.toml` and `index.toml` may come from
   different commits. packwiz-installer reports an incorrect index hash ("Quit", launch again later).
   Restart the server ~5 minutes after a merge.
