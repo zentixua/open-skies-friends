@@ -22,7 +22,8 @@ setting of ours (the public `voxy-config.json`, Voxy distance 12, stays out). **
 commit, never squash or rebase**: a squashed merge loses the recorded join, and the next upstream merge would delete
 every friends-only mod and file. Two public commits are recorded as merged: `bcdf2ce` (the team rules' move) without
 its changes (`git merge -s ours`), `ca06b71` (the public switch) with only its new mods; never re-apply the rest. Public-only files (`CHANGELOG.md`, `LICENSE`, `tools/check_sources.py`, `docs/`
-outside `docs/team` and `docs/releases`) come along unchanged and are unused here. The weekly update updates every
+outside `docs/team`, `docs/releases` and `docs/install`) come along unchanged and are unused here; `docs/install` is
+ours: `tools/prism_instance.py` packs it into `Open-Skies.zip`. The weekly update updates every
 Modrinth mod, the public ones included.
 
 ## People and rules
