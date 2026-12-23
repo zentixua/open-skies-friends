@@ -14,6 +14,11 @@ pointless work. Agents keep their tool's default permissions (Claude Code: auto)
   WallyFillmark.
 - **Lead**: the Claude of the claude.ai project thread. It talks to Artem, writes briefs, accepts results and keeps the
   project memory. Every Claude request costs Artem money: few turns, no polling loops, posts only at key moments.
+- **Module threads (Artem, 23.12, until 4.0.0 is out)**: the mod is built by one project thread per module (Volume,
+  Blasts, Destruction, Fires, Base with the sandbox, Incoming, Build), and one coordinates. A module thread owns its
+  module whole (code, checks, review, merge) and hands parts to executors; it agrees a change at a border with the
+  neighbour's thread directly. Talk with Artem that is about its module stays in it. Work goes into incoming's branch
+  `claude/modules`, never `main`; a brief for an executor names that branch.
 - **Executors** take task work that does not need the lead's access or conversation, in the cloud by default, on the
   other accounts (claude2, claude3; `delegate`/`mission`, `laptop-agents:delegate-agents`). An executor owns its goal
   and finishes it alone (plan, code, checks, review, merge where the brief allows, report); lead corrections go in its
@@ -55,14 +60,15 @@ it in its report and finishes the rest.
 - Secrets: only Artem enters them; we never store or write them. Agent environment traps: `docs/team/agents.md`.
 
 ## Game servers
-Minecraft servers run only in Crafty on netcup; read the `game-servers` skill before server work and never build a
+Minecraft servers run only in Crafty on netcup; read the `game-servers` skill (private `zentixua/claude-plugins`,
+`.claude/skills`; attach it if you lack it) before server work and never build a
 server from scratch. One play server 25565 switches maps (`maps` tool); Silo build server 25567 (`docs/team/silo.md`).
 Work on fresh copies of the reference maps; restarts, resets and live worlds only by Artem's word (he may be playing).
 
 ## Media and knowledge
 - Store pages and README first screens: popular-mod layout (incoming `docs/store/listing.md`); shots, trailer, TikTok,
   stores, Reddit: `docs/team/media.md`.
-- Knowledge homes: incoming `AGENTS.md`, its `.claude/rules/<area>.md` and plugin skills for the mod; this file for team
+- Knowledge homes: incoming `AGENTS.md`, its `.claude/rules/<area>.md` and `.claude/skills` for the mod; this file for team
   and operations; the lead's project memory for status. Executors change rules by PR and put status in their report.
 - Agent environment health: a weekly cloud scheduled task runs the full Claude Code diagnostics (doctor, prompt-audit,
   skill-doctor, plugin validate, rule checks and sizes) and fixes every real finding by ordinary PR; settings,
