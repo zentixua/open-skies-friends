@@ -60,14 +60,15 @@ it in its report and finishes the rest.
 - Secrets: only Artem enters them; we never store or write them. Agent environment traps: `docs/team/agents.md`.
 
 ## Game servers
-Minecraft servers run only in Crafty on netcup; read the `game-servers` skill before server work and never build a
+Minecraft servers run only in Crafty on netcup; read the `game-servers` skill (private `zentixua/claude-plugins`,
+`.claude/skills`; attach it if you lack it) before server work and never build a
 server from scratch. One play server 25565 switches maps (`maps` tool); Silo build server 25567 (`docs/team/silo.md`).
 Work on fresh copies of the reference maps; restarts, resets and live worlds only by Artem's word (he may be playing).
 
 ## Media and knowledge
 - Store pages and README first screens: popular-mod layout (incoming `docs/store/listing.md`); shots, trailer, TikTok,
   stores, Reddit: `docs/team/media.md`.
-- Knowledge homes: incoming `AGENTS.md`, its `.claude/rules/<area>.md` and plugin skills for the mod; this file for team
+- Knowledge homes: incoming `AGENTS.md`, its `.claude/rules/<area>.md` and `.claude/skills` for the mod; this file for team
   and operations; the lead's project memory for status. Executors change rules by PR and put status in their report.
 - Agent environment health: a weekly cloud scheduled task runs the full Claude Code diagnostics (doctor, prompt-audit,
   skill-doctor, plugin validate, rule checks and sizes) and fixes every real finding by ordinary PR; settings,
