@@ -28,8 +28,10 @@
   (`gh api -X DELETE repos/zentixua/<repo>/git/refs/heads/<branch>`) after Artem's line. Merged heads auto-delete.
 - Through the cloud proxy, wait for a release jar with a GET (`curl -fsSL -o …`) or the run status, never `curl -I`
   (HEAD loops on the redirect). Cloud sessions get 403 editing releases and repo settings.
-- Keep the `incoming` plugin (marketplace `zentixua-incoming`) enabled on Artem's claude.ai account: a repo marketplace
-  alone does not deliver its skills to project threads.
+- Keep the `incoming` plugin (marketplace `zentixua-incoming`) enabled on Artem's claude.ai account: it brings the hooks
+  that point at area rules and tell of outdated ones. Skills come from the repositories attached to the project
+  (`.claude/skills`), from the branch checked out; a thread starts on `main`, and after the checkout of another branch
+  that branch's skills appear.
 - «Сделай перезагрузку» / «генеральная уборка» (Artem, 01.10): every working thread stops (WIP pushed to its own
   branch, handoff ≤ 60 lines in the project files' `handoff/<task>.md`); one cleanup thread sorts the project files
   (move to `archive/`, never delete; README index) and closes superseded PRs with a reason; laptop cleanup never
