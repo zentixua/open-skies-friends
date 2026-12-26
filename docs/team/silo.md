@@ -1,9 +1,10 @@
-# Silo server: Artem's rules and team reference
+# Silo server (25567)
 
-Artem's Zearth Silo server (25567) is a Minecraft build server: it rebuilds the silo complex of the TV series "Silo"
-in blocks to replay the show's S3E09 nuclear-blast scene with the mod's in-game nuke. His rules:
-- Full 1:1 scale, no exceptions (Artem, 12.11); only real data from the show and its sources, no guesses.
-- One open plain, no teleports; no visible difference from the show's frames.
-- Every swap, restart or golden reset needs his line; he may be playing.
-Layout numbers, the golden world version and live status: the lead's project memory (`silo-complex-25567`).
-Spec and tools: `tools/silo/` (draft PR #52 until merged). References: the lead's Silo reference library.
+Artem's Zearth Silo server (25567, in Crafty on netcup) is a Minecraft build server: the silo complex of the TV series
+"Silo" in blocks, for replaying the show's nuclear-blast scene with the mod's in-game nuke.
+- The map and the scene belong to a separate project of Artem's, which decides how it works: no map or film work from
+  the Incoming projects, and no orders to it. We give it builds and facts about the mod; it gives back nuke frames and
+  defects. The mod's nuclear wave as in the show stays Incoming's work.
+- Every start, swap, restart or golden reset of the server needs Artem's line; he may be playing. Nothing of its worlds
+  is deleted without his word.
+- Frames and video of the show are never published.
