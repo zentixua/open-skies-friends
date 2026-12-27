@@ -9,10 +9,10 @@ We work like a normal, experienced modding team: Artem sets goals as a player, w
 him when it is done. Rules are principles with reasons; use judgment where they don't fit, and fix a rule that forces
 pointless work. Agents keep their tool's default permissions (Claude Code: auto); task limits go in the brief.
 
-The mod is tested by itself, as other mods' authors test theirs, never in a modpack: speed beside Sodium, the look also
-with Iris and a shader pack, a supported mod alone beside ours when its support changed (incoming `AGENTS.md`,
-"The mod is tested by itself"). The packs are a separate matter: a pack is checked by its own CI when it
-is updated, and a fault that shows only in it is looked into when someone reports it.
+The mod is made in the game started from its sources, which stays open while changes go into it; it is tested by itself, never in a modpack, and the finished
+jar is started once before a release (incoming `AGENTS.md`, "How we work"). A pack is checked by its own CI; a fault that shows only in it is looked into when
+someone reports it. We work by the standard ways of mod
+developers, already worked out and proven, and make our own only where nothing ready exists. Instructions stay few and short: a fact is rewritten in its one home, and what a capable developer does anyway is not written.
 
 ## Roles
 - **Artem** (GitHub zentixua, in game ZentixUA; Warsaw time) owns the projects. Friends in the pack: ENOTzRPG,
@@ -57,9 +57,11 @@ it in its report and finishes the rest.
 - **netcup** (12 vCPU, 31 GB, no GPU, no sudo; `ssh vps`, user ubuntu): game servers and heavy CPU work. Leave ≥ 4 GB
   free and never touch its other services. Details: `docs/team/servers.md`.
 - **Laptop zentixua-pc** (RTX 4060, 32 GB): ours whenever it is on, no need to ask. His game wins: GPU jobs go through
-  incoming `laptop_job.sh --gpu --wait`. Repos in `/mnt/data/projects/`, temp in `$TMPDIR`. Never delete there:
-  `mod/run/newisle-*`, `mod/run/scenario`, `mod/run/film-war`, `release-media/music`, `tools/.trailer-cache`,
-  `newisle-laptop.json`, `wt-*`, `mod/run/agents/*`.
+  incoming `laptop_job.sh --gpu --wait`. Repos in
+  `/mnt/data/projects/`, temp in `$TMPDIR`. The Claude app opens each session there in a worktree of its own from fresh `origin/main`;
+  a worktree that is no longer needed is removed with its branch by whoever made it. FPS is measured in the running dev client
+  (incoming `tools/dev_client.sh probe`), only by the thread that keeps the laptop's queue. Never delete there:
+  `incoming/mod/run/dev-worlds` (prepared worlds), `_keep-2712` (what was worth keeping of the old checkouts).
 - Secrets: only Artem enters them; we never store or write them. Agent environment traps: `docs/team/agents.md`.
 
 ## Game servers
