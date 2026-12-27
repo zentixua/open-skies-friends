@@ -11,7 +11,8 @@ pointless work. Agents keep their tool's default permissions (Claude Code: auto)
 
 The mod is made in the game started from its sources, which stays open while changes go into it; it is tested by itself, never in a modpack, and the finished
 jar is started once before a release (incoming `AGENTS.md`, "How we work"). A pack is checked by its own CI; a fault that shows only in it is looked into when
-someone reports it. Instructions stay few and short: a fact is rewritten in its one home, and what a capable developer does anyway is not written.
+someone reports it. We work by the standard ways of mod
+developers, already worked out and proven, and make our own only where nothing ready exists. Instructions stay few and short: a fact is rewritten in its one home, and what a capable developer does anyway is not written.
 
 ## Roles
 - **Artem** (GitHub zentixua, in game ZentixUA; Warsaw time) owns the projects. Friends in the pack: ENOTzRPG,
