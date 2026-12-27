@@ -9,12 +9,9 @@ We work like a normal, experienced modding team: Artem sets goals as a player, w
 him when it is done. Rules are principles with reasons; use judgment where they don't fit, and fix a rule that forces
 pointless work. Agents keep their tool's default permissions (Claude Code: auto); task limits go in the brief.
 
-The mod is tested by itself, as other mods' authors test theirs, never in a modpack: speed beside Sodium, the look also
-with Iris and a shader pack, a supported mod alone beside ours when its support changed (incoming `AGENTS.md`,
-"The mod is tested by itself"). The packs are a separate matter: a pack is checked by its own CI when it
-is updated, and a fault that shows only in it is looked into when someone reports it.
-Everyday work goes on in the game started from the development environment (sandbox or dev client: seconds to a couple of
-minutes a try); a finished jar in an ordinary game is one look before a release.
+The mod is made in the game started from its sources, which stays open while changes go into it; it is tested by itself, never in a modpack, and the finished
+jar is started once before a release (incoming `AGENTS.md`, "How we work"). A pack is checked by its own CI; a fault that shows only in it is looked into when
+someone reports it. Instructions stay few and short: a fact is rewritten in its one home, and what a capable developer does anyway is not written.
 
 ## Roles
 - **Artem** (GitHub zentixua, in game ZentixUA; Warsaw time) owns the projects. Friends in the pack: ENOTzRPG,
