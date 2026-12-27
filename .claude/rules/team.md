@@ -13,6 +13,8 @@ The mod is tested by itself, as other mods' authors test theirs, never in a modp
 with Iris and a shader pack, a supported mod alone beside ours when its support changed (incoming `AGENTS.md`,
 "The mod is tested by itself"). The packs are a separate matter: a pack is checked by its own CI when it
 is updated, and a fault that shows only in it is looked into when someone reports it.
+Everyday work goes on in the game started from the development environment (sandbox or dev client: seconds to a couple of
+minutes a try); a finished jar in an ordinary game is one look before a release.
 
 ## Roles
 - **Artem** (GitHub zentixua, in game ZentixUA; Warsaw time) owns the projects. Friends in the pack: ENOTzRPG,
