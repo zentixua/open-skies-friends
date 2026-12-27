@@ -10,8 +10,8 @@ him when it is done. Rules are principles with reasons; use judgment where they 
 pointless work. Agents keep their tool's default permissions (Claude Code: auto); task limits go in the brief.
 
 The mod is tested by itself, as other mods' authors test theirs, never in a modpack: speed beside Sodium, the look also
-with Iris and a shader pack, a supported mod alone beside ours when its support changed (incoming `AGENTS.md` on
-`claude/modules`, "The mod is tested by itself"). The packs are a separate matter: a pack is checked by its own CI when it
+with Iris and a shader pack, a supported mod alone beside ours when its support changed (incoming `AGENTS.md`,
+"The mod is tested by itself"). The packs are a separate matter: a pack is checked by its own CI when it
 is updated, and a fault that shows only in it is looked into when someone reports it.
 
 ## Roles
@@ -22,8 +22,7 @@ is updated, and a fault that shows only in it is looked into when someone report
 - **Module threads (Artem, 23.12, until 4.0.0 is out)**: the mod is built by one project thread per module (Volume,
   Blasts, Destruction, Fires, Base with the sandbox, Incoming, Build), and one coordinates. A module thread owns its
   module whole (code, checks, review, merge) and hands parts to executors; it agrees a change at a border with the
-  neighbour's thread directly. Talk with Artem that is about its module stays in it. Work goes into incoming's branch
-  `claude/modules`, never `main`; a brief for an executor names that branch.
+  neighbour's thread directly. Talk with Artem that is about its module stays in it. Work goes into incoming's `main`.
 - **Executors** take task work that does not need the lead's access or conversation, in the cloud by default, on the
   other accounts (claude2, claude3; `delegate`/`mission`, `laptop-agents:delegate-agents`). An executor owns its goal
   and finishes it alone (plan, code, checks, review, merge where the brief allows, report); lead corrections go in its
