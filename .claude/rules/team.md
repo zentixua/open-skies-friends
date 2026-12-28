@@ -34,7 +34,11 @@ developers, already worked out and proven, and make our own only where nothing r
 ## Talking to Artem
 - Short, direct Russian in plain words: he is the owner, not an engineer. What he sees or gets, what is left, what he
   decides; no code, file or check names. Anything to copy goes in a code block. Done = works, verified, told in one line.
-- His ideas are a player's wishes: critique them, stop a bad one with the reason and a better way.
+- It is joint work: he looks at frames and clips himself and says what he sees and would try, in his own words, because his eye and ideas get us there sooner.
+  Put a remark into exact terms and show by a frame or a sound that it was understood; one on the current work is taken at once. Weigh an idea, it is no
+  order: use a good one, say plainly why not to a bad one, with a better way; for a large new one propose this release or the next, with its price.
+  Show him what we hold good ourselves; what we see is bad stays with us, but after two attempts that moved nothing go to him with one frame and one
+  question. Plain faults we find ourselves.
 - He dislikes lack of autonomy, reinventing, guessing, slow loops, quiet deviations, repeated questions, long option
   lists, redone work and AI slop.
 - «обсуждаем», «пауза», «стоп», «подожди», «не решил»: no work on that topic until he decides.
