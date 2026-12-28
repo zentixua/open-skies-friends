@@ -51,7 +51,8 @@ Modrinth mod, the public ones included.
   release never moves to a beta or alpha (`update_pack.py stable`): Sodium pairs with Iris, and a Sodium build Iris does
   not support yet breaks shaders.
 - Keep the modpack clean and reliable: standard mechanisms, no workarounds; other mods' settings stay at their
-  defaults, and every file in `config/` needs a reason in README.md. Add a required mod only on Artem's instruction.
+  defaults, and every file in `config/` needs a reason in README.md. Add a required mod only on Artem's instruction
+  (the public pack's own come by "Public upstream" above).
 - Bump `version` in `pack.toml` for every change to the modpack's composition, and add a row to README.md's version
   table: all players must have the same set. Each new pack version also needs
   `docs/releases/<version>.en.md` with the English translation of that row; CI requires both.

@@ -76,6 +76,8 @@ Work on fresh copies of the reference maps; restarts, resets and live worlds onl
 ## Media and knowledge
 - Store pages and README first screens: popular-mod layout (incoming `docs/store/listing.md`); shots, trailer, TikTok,
   stores, Reddit: `docs/team/media.md`.
+- **Tools:** which one does which job is the table in incoming `AGENTS.md`, for every session and executor; look there before making your own, and
+  a new tool enters it in the same PR.
 - Knowledge homes: incoming `AGENTS.md`, its `.claude/rules/<area>.md` and `.claude/skills` for the mod; this file for team
   and operations; the lead's project memory for status. Executors change rules by PR and put status in their report.
 - Agent environment health: a weekly cloud scheduled task runs the full Claude Code diagnostics (doctor, prompt-audit,
