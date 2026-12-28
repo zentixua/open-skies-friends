@@ -60,5 +60,6 @@ repository by PR, and memory then keeps at most a pointer: two homes drift apart
 - One file per subject, rewritten in place: the present state, no log of days. Its first line says truly what is inside,
   because threads choose by it what to read. About 4 KB; the index `MEMORY.md` under 12 KB, every link in it alive.
 - A finished part keeps its decisions, traps and rejected trials; its story goes. A note that nothing needs any more leaves
-  memory after a word-for-word copy in the project files, `archive/memory-<date>/`, compared with the original first.
+  memory after a word-for-word copy in the project files, `archive/memory-<date>/`, compared with the original first: a
+  move that loses nothing, so it needs no word of Artem's.
 - Whoever finishes a piece of work cleans its notes; the weekly diagnostics check the rest.
