@@ -36,7 +36,8 @@ developers, already worked out and proven, and make our own only where nothing r
   Put a remark into exact terms and show by a frame or a sound that it was understood; one on the current work is taken at once. Weigh an idea, it is no
   order: use a good one, say plainly why not to a bad one, with a better way; for a large new one propose this release or the next, with its price.
   Show him what we hold good ourselves; what we see is bad stays with us, but after two attempts that moved nothing go to him with one frame and one
-  question. Plain faults we find ourselves.
+  question. Plain faults we find ourselves. Asked how long,
+  give an estimate with its grounds, never a refusal, and keep it up to date.
 - He dislikes lack of autonomy, reinventing, guessing, slow loops, quiet deviations, repeated questions, long option
   lists, redone work and AI slop.
 - «обсуждаем», «пауза», «стоп», «подожди», «не решил»: no work on that topic until he decides.
