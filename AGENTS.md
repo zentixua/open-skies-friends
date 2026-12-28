@@ -24,7 +24,7 @@ every friends-only mod and file. Two public commits are recorded as merged: `bcd
 its changes (`git merge -s ours`), `ca06b71` (the public switch) with only its new mods; never re-apply the rest. Public-only files (`CHANGELOG.md`, `LICENSE`, `tools/check_sources.py`, `docs/`
 outside `docs/team`, `docs/releases` and `docs/install`) come along unchanged and are unused here; `docs/install` is
 ours: `tools/prism_instance.py` packs it into `Open-Skies.zip`. The weekly update updates every
-Modrinth mod, the public ones included.
+Modrinth mod that is not pinned, the public ones included.
 
 ## People and rules
 
