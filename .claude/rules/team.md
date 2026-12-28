@@ -80,8 +80,8 @@ Work on fresh copies of the reference maps; restarts, resets and live worlds onl
 - **Tools:** which one does which job is the table in incoming `AGENTS.md`, for every session and executor; look there before making your own, and
   a new tool enters it in the same PR.
 - Knowledge homes: incoming `AGENTS.md`, its `.claude/rules/<area>.md` and `.claude/skills` for the mod; this file for team
-  and operations; the lead's project memory for status. Executors change rules by PR and put status in their report.
+  and operations; the lead's project memory for status (`docs/team/agents.md`, "Project memory"). Executors change rules by PR and put status in their report.
 - Agent environment health: a weekly cloud scheduled task runs the full Claude Code diagnostics (doctor, prompt-audit,
-  skill-doctor, plugin validate, rule checks and sizes) and fixes every real finding by ordinary PR; settings,
+  skill-doctor, plugin validate, rule checks and sizes, project memory) and fixes every real finding by ordinary PR; settings,
   permissions and anything on Artem's accounts or laptop go to him as one list in the open-skies-friends issue "Agent diagnostics report".
   Unfixed findings pile up into stale, contradictory rules that cost every session.
