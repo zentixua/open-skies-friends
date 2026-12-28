@@ -51,3 +51,15 @@
 - Laptop clock: `tsc=directsync` in /etc/default/limine keeps it right; his client logs are in local time.
 - Weekly knowledge self-test (laptop `knowledge-check.timer`, fresh executor sessions, a fixed quiz): a failure opens the
   issue "Knowledge self-test failed" in this repository.
+
+## Project memory
+
+It holds what a new thread needs and no repository can tell: live status, pointers to files, Artem's decisions on work in
+progress, trials already rejected, traps without a home yet, what waits for him. A lasting rule or fact goes to its
+repository by PR, and memory then keeps at most a pointer: two homes drift apart, and a thread believes the wrong one.
+- One file per subject, rewritten in place: the present state, no log of days. Its first line says truly what is inside,
+  because threads choose by it what to read. About 4 KB; the index `MEMORY.md` under 12 KB, every link in it alive.
+- A finished part keeps its decisions, traps and rejected trials; its story goes. A note that nothing needs any more leaves
+  memory after a word-for-word copy in the project files, `archive/memory-<date>/`, compared with the original first: a
+  move that loses nothing, so it needs no word of Artem's.
+- Whoever finishes a piece of work cleans its notes; the weekly diagnostics check the rest.
