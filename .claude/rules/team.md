@@ -25,11 +25,9 @@ developers, already worked out and proven, and make our own only where nothing r
   which build: read it first, and what is agreed stands there, not only in messages. A shared machine is run by one thread. A result is
   accepted by someone who did not make it. A thread ends with a hand-off: state, what is proven on which commit, what is next.
 - **Executors** take task work that does not need the lead's access or conversation, in the cloud by default, on the
-  other accounts (claude2, claude3; `delegate`/`mission`, `laptop-agents:delegate-agents`). An executor owns its goal
-  and finishes it alone (plan, code, checks, review, merge where the brief allows, report); lead corrections go in its
-  `lead-notes.md`. When the lead's thread cannot be reached, the laptop session leads its own missions and merges
-  what their MISSION.md allows. **Codex: off** (Artem, 24.11): claude2 takes its roles (code, release audit, fresh same-effort review);
-  `delegate`/`mission` refuse codex; deleting this sentence brings it back. Models by difficulty and cost: project files `ops/models/MODELS-report.md`. One session per task; never two sessions on the same files.
+  other accounts (claude2, claude3; skill `delegate`). An executor owns its goal
+  and finishes it alone (plan, code, checks, review, merge where the brief allows, report). **Codex: off** (Artem, 24.11): claude2 takes its roles (code, release audit, fresh same-effort review).
+  Models by difficulty and cost: project files `ops/models/MODELS-report.md`. One session per task; never two sessions on the same files.
 
 ## Talking to Artem
 - Short, direct Russian in plain words: he is the owner, not an engineer. What he sees or gets, what is left, what he
@@ -53,7 +51,7 @@ deleting anything your task did not create; paid resources; new required pack mo
 `settings.json` and account-level hooks (plugin hooks go by ordinary PR); the Fable model. A refused laptop auto-mode
 action: ask him for one line naming the exact action, never work around it.
 Everything else inside a goal Artem approved is ours: approach, sizes, look details, task order, code PRs and their
-merge. Decide, record the reason in the PR, tell him after. A mission never stops to ask: it skips a listed item, names
+merge. Decide, record the reason in the PR, tell him after. An executor never stops to ask: it skips a listed item, names
 it in its report and finishes the rest.
 
 ## Machines

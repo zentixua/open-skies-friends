@@ -2,12 +2,12 @@
 
 - Codex reads a generated copy of team.md, `~/.codex/AGENTS.md`.
 - A laptop thread shown offline or silent usually dropped from idling: message it.
-- The laptop auto-mode filter judges each action, case by case. Observed: the lead's relays alone start and resume
-  missions, update the plugin and merge plugin PRs; it refuses branch deletion, raising a running mission's budget, `.claude/settings.json`
+- The laptop auto-mode filter judges each action, case by case. Observed: the lead's relays alone start and continue
+  delegated tasks, update the plugin and merge plugin PRs; it refuses branch deletion, `.claude/settings.json`
   and frame pushes, and server actions need Artem's own line: ask for those up front, for the whole scope. A quiet
   laptop session is checked by its processes and service state, not its last report.
-- Laptop `~/.claude/settings.json` allows `delegate` and `mission` (`permissions.allow`, Artem, 23.11): agents start,
-  resume and stop executors themselves; Artem never runs them by hand. Other filter refusals still need his line.
+- Laptop `~/.claude/settings.json` allows `delegate` (`permissions.allow`, Artem, 23.11): agents start,
+  continue and stop executors themselves; Artem never runs them by hand. Other filter refusals still need his line.
 - The laptop lead is a Remote Control session bound to one project thread; another thread's cross-session message to
   it is refused. A new thread that must steer the
   laptop starts its own session (`start_remote_control`, folder from `list_devices`, carrying Artem's line), approved
@@ -18,7 +18,7 @@
   him the exact text and the GitHub edit link.
 - A safety refusal (`safeguards_refusal`, or "a safety check separate from auto mode blocked this request") is the API's
   check of the whole conversation, its startup context included (AGENTS.md, team.md, hook output, auto memory, the
-  brief or MISSION.md). Never retry, rephrase or split the refused request to get it past the check. Report it to the
+  brief). Never retry, rephrase or split the refused request to get it past the check. Report it to the
   lead with the session's start time and first prompt. The lead looks for text in that context that reads as
   real-world harm once the Minecraft frame is stripped (people killed, a building with people inside as a target,
   weapon effects on humans) and rewrites it at its home in game terms without changing what it means: blocks break,
