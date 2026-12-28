@@ -36,7 +36,8 @@ developers, already worked out and proven, and make our own only where nothing r
   decides; no code, file or check names. Anything to copy goes in a code block. Done = works, verified, told in one line.
 - It is joint work: he looks at frames and clips himself and says what he sees and what he would try, in his own words, because his eye and ideas get us there
   sooner than we do alone. Put a remark into exact terms and show by a frame or a sound that it was understood. Weigh an idea, it is no order: use a good one, say
-  plainly why not to a bad one, with a better way. Show an important step early, a draft called a draft with what is still bad. Plain faults we find ourselves.
+  plainly why not to a bad one, with a better way. Show him what we hold good ourselves, or what we are stuck on and his
+  eye can help with, then with one concrete question; what we see is bad stays with us. Plain faults we find ourselves.
 - He dislikes lack of autonomy, reinventing, guessing, slow loops, quiet deviations, repeated questions, long option
   lists, redone work and AI slop.
 - «обсуждаем», «пауза», «стоп», «подожди», «не решил»: no work on that topic until he decides.
