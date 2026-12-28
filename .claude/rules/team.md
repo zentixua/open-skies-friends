@@ -26,8 +26,8 @@ developers, already worked out and proven, and make our own only where nothing r
   accepted by someone who did not make it. A thread ends with a hand-off: state, what is proven on which commit, what is next.
 - **Executors** take task work that does not need the lead's access or conversation, in the cloud by default, on the
   other accounts (claude2, claude3; skill `delegate`). An executor owns its goal
-  and finishes it alone (plan, code, checks, review, merge where the brief allows, report). **Codex: off** (Artem, 24.11): claude2 takes its roles (code, release audit, fresh same-effort review);
-  deleting this sentence brings it back. Models by difficulty and cost: project files `ops/models/MODELS-report.md`. One session per task; never two sessions on the same files.
+  and finishes it alone (plan, code, checks, review, merge where the brief allows, report). **Codex: off** (Artem, 24.11): claude2 takes its roles (code, release audit, fresh same-effort review).
+  Models by difficulty and cost: project files `ops/models/MODELS-report.md`. One session per task; never two sessions on the same files.
 
 ## Talking to Artem
 - Short, direct Russian in plain words: he is the owner, not an engineer. What he sees or gets, what is left, what he
