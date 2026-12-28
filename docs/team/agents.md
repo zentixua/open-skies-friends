@@ -1,6 +1,6 @@
 # Agent environment (team reference; rules in .claude/rules/team.md)
 
-- Codex reads a generated copy of team.md, `~/.codex/AGENTS.md`.
+- Codex, when it is on (team.md), reads a generated copy of team.md, `~/.codex/AGENTS.md`.
 - A laptop thread shown offline or silent usually dropped from idling: message it.
 - The laptop auto-mode filter judges each action, case by case. Observed: the lead's relays alone start and continue
   delegated tasks, update the plugin and merge plugin PRs; it refuses branch deletion, `.claude/settings.json`
@@ -11,8 +11,8 @@
 - The laptop lead is a Remote Control session bound to one project thread; another thread's cross-session message to
   it is refused. A new thread that must steer the
   laptop starts its own session (`start_remote_control`, folder from `list_devices`, carrying Artem's line), approved
-  once on a card. Executors (claude2, Codex) cannot read project files: the laptop lead copies them in
-  (read_project_file) or the cloud thread puts them on a git branch.
+  once on a card. Executors cannot read project files: what they need goes on a git branch (skill
+  `delegate`), on the laptop its lead may copy it in (read_project_file).
 - Project threads run in auto mode (bypass/dontAsk ignored); auto mode drops broad allow rules and every Agent/Monitor
   allow rule. Agent writes to `.claude/settings.json` are blocked as self-modification even after Artem's «да»: send
   him the exact text and the GitHub edit link.
