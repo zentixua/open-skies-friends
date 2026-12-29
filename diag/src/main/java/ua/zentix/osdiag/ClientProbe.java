@@ -1,42 +1,94 @@
 package ua.zentix.osdiag;
 
+import com.mojang.blaze3d.platform.Window;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.util.Unit;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.client.event.*;
+import net.neoforged.neoforge.client.event.sound.PlaySoundEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import org.lwjgl.glfw.GLFW;
+import org.lwjgl.opengl.GL11;
 
-import java.util.Arrays;
-import java.util.Locale;
+import java.util.*;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
 /**
- * Client frame times, one line a second in frames.csv (frame interval percentiles, where the player stands), each
- * frame over 100 ms in hitches.csv, and world joins and leaves in session.log.
+ * The client: each second a line in frames.csv and every frame's time in frametimes.csv, frames over 100 ms in
+ * hitches.csv, every sound asked for in sounds.csv, what the player set or opened in state.csv when it changes,
+ * marks in session.log. Its own time on the render thread is a column of frames.csv.
  */
 final class ClientProbe {
     private static final double HITCH_MS = 100;
+
+    private record Asked(long utc, SoundInstance sound) {
+    }
+
     private final Session session;
+    private final GpuTimer gpu = new GpuTimer();
+    private final Shots shots;
     private final double[] frames = new double[4096];
     private int count;
     private long last;
     private long windowStart;
+    private long own;
+    private long ownMax;
+    private long ownSum;
+    private final Queue<Asked> sounds = new ConcurrentLinkedQueue<>();
+    private final Map<String, String> state = new HashMap<>();
+    private Screen screen;
 
     private ClientProbe(Session session) {
         this.session = session;
-        session.writer("frames.csv").line(
-                "utc_ms,frames,frame_p50_ms,frame_p95_ms,frame_p99_ms,frame_max_ms,in_world,x,y,z,dimension,"
-                        + "particles,entities,heap_used_mb");
+        this.shots = new Shots(session);
+        session.writer("frames.csv").line("utc_ms,frames,frame_p50_ms,frame_p95_ms,frame_p99_ms,frame_max_ms,in_world,x,y,z,"
+                + "dimension,particles,entities,heap_used_mb,yaw,pitch,gpu_p50_ms,gpu_max_ms,video_memory_free_mb,"
+                + "sound_sources,own_max_ms,own_sum_ms");
+        session.writer("frametimes.csv").line("utc_ms,frames_in_0.1ms,gpu_in_0.1ms");
         session.writer("hitches.csv").line("utc_ms,frame_ms,x,y,z");
+        session.writer("state.csv").line("utc_ms,what,value");
+        session.writer("sounds.csv").line("utc_ms,sound,category,volume,pitch,x,y,z,distance,result");
     }
 
-    static void register(Session session) {
-        NeoForge.EVENT_BUS.register(new ClientProbe(session));
+    static String playerName() {
+        return Minecraft.getInstance().getUser().getName();
     }
 
-    @SubscribeEvent
+    static void register(Session session, IEventBus modBus) {
+        ClientProbe probe = new ClientProbe(session);
+        NeoForge.EVENT_BUS.register(probe);
+        modBus.addListener(RegisterClientReloadListenersEvent.class, e -> e.registerReloadListener(
+                (barrier, manager, prepare, reload, background, game) -> {
+                    session.note("resources load");
+                    return barrier.wait(Unit.INSTANCE).thenRunAsync(() -> session.note("resources loaded"), game);
+                }));
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public void onFrameStart(RenderFrameEvent.Pre event) {
+        long t = System.nanoTime();
+        gpu.start();
+        own += System.nanoTime() - t;
+    }
+
+    /** The world, the hand and their effects are drawn, nothing of the interface yet; also with the interface hidden. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
+    public void onBeforeInterface(RenderGuiEvent.Pre event) {
+        long t = System.nanoTime();
+        shots.capture(t);
+        own += System.nanoTime() - t;
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public void onFrame(RenderFrameEvent.Post event) {
         long now = System.nanoTime();
+        gpu.end();
+        shots.collect();
+        focus();
         if (last != 0) {
             double ms = (now - last) / 1e6;
             if (count < frames.length) {
@@ -50,56 +102,138 @@ final class ClientProbe {
         }
         last = now;
         if (now - windowStart >= 1_000_000_000L) {
-            flush();
             windowStart = now;
+            try {
+                second();
+            } catch (Throwable t) {
+                session.fail("frames", t);
+            }
+            count = 0;
+            ownMax = 0;
+            ownSum = 0;
+        }
+        own += System.nanoTime() - now;
+        ownMax = Math.max(ownMax, own);
+        ownSum += own;
+        own = 0;
+    }
+
+    /** Asked every frame, so that the moment of a return stands beside the first frames after it. */
+    private void focus() {
+        Minecraft mc = Minecraft.getInstance();
+        long window = mc.getWindow().getWindow();
+        String now = mc.isWindowActive() ? "focused" : GLFW.glfwGetWindowAttrib(window, GLFW.GLFW_ICONIFIED) != 0 ? "minimised"
+                : GLFW.glfwGetWindowAttrib(window, GLFW.GLFW_VISIBLE) == 0 ? "hidden" : "unfocused";
+        if (!now.equals(state.get("window"))) {
+            session.note("window " + now);
+            state("window", now);
         }
     }
 
     private void hitch(double ms) {
-        try {
-            var player = Minecraft.getInstance().player;
-            session.writer("hitches.csv").line(player == null
-                    ? String.format(Locale.ROOT, "%d,%.1f,,,", System.currentTimeMillis(), ms)
-                    : String.format(Locale.ROOT, "%d,%.1f,%.1f,%.1f,%.1f", System.currentTimeMillis(), ms,
-                            player.getX(), player.getY(), player.getZ()));
-        } catch (Throwable t) {
-            session.fail("hitch", t);
+        var at = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        session.writer("hitches.csv").line(Stats.csv(System.currentTimeMillis(), ms, at.x, at.y, at.z));
+        if (ms >= Shots.HITCH_MS) {
+            shots.request();
         }
     }
 
-    private void flush() {
-        try {
-            double[] sorted = Arrays.copyOf(frames, count);
-            Arrays.sort(sorted);
-            Minecraft mc = Minecraft.getInstance();
-            var player = mc.player;
-            var level = mc.level;
-            Runtime rt = Runtime.getRuntime();
-            long heapMb = (rt.totalMemory() - rt.freeMemory()) >> 20;
-            String where = player == null || level == null ? "0,,,,"
-                    : String.format(Locale.ROOT, "1,%.1f,%.1f,%.1f,%s", player.getX(), player.getY(), player.getZ(),
-                            level.dimension().location());
-            String particles = mc.particleEngine.countParticles();
-            int entities = level == null ? 0 : level.getEntityCount();
-            session.writer("frames.csv").line(String.format(Locale.ROOT, "%d,%d,%.1f,%.1f,%.1f,%.1f,%s,%s,%d,%d",
-                    System.currentTimeMillis(), count, Stats.pct(sorted, 0.5), Stats.pct(sorted, 0.95),
-                    Stats.pct(sorted, 0.99), Stats.pct(sorted, 1.0), where, particles, entities, heapMb));
-        } catch (Throwable t) {
-            session.fail("frames", t);
+    private void second() {
+        long utc = System.currentTimeMillis();
+        Minecraft mc = Minecraft.getInstance();
+        var player = mc.player;
+        var level = mc.level;
+        boolean in = player != null && level != null;
+        double[] sorted = Stats.sorted(frames, count);
+        double[] gpuSorted = Stats.sorted(gpu.times, gpu.count);
+        Runtime rt = Runtime.getRuntime();
+        session.writer("frames.csv").line(Stats.csv(utc, count, Stats.pct(sorted, 0.5), Stats.pct(sorted, 0.95),
+                Stats.pct(sorted, 0.99), Stats.pct(sorted, 1.0), in ? 1 : 0, in ? player.getX() : null,
+                in ? player.getY() : null, in ? player.getZ() : null, in ? level.dimension().location() : null,
+                mc.particleEngine.countParticles(), in ? level.getEntityCount() : 0,
+                (rt.totalMemory() - rt.freeMemory()) >> 20, in ? net.minecraft.util.Mth.wrapDegrees(player.getYRot()) : null,
+                in ? player.getXRot() : null, gpu.count == 0 ? null : Stats.pct(gpuSorted, 0.5),
+                gpu.count == 0 ? null : Stats.pct(gpuSorted, 1.0), GpuTimer.freeMemoryMb(),
+                mc.getSoundManager().getDebugString().replace("Sounds: ", ""), ownMax / 1e6, ownSum / 1e6));
+        session.writer("frametimes.csv").line(utc + "," + tenths(frames, count) + "," + tenths(gpu.times, gpu.count));
+        gpu.count = 0;
+        state(mc);
+    }
+
+    private static String tenths(double[] ms, int count) {
+        StringBuilder b = new StringBuilder(count * 4);
+        for (int i = 0; i < count; i++) {
+            b.append(i == 0 ? "" : " ").append(Math.round(ms[i] * 10));
         }
-        count = 0;
+        return b.toString();
+    }
+
+    private void state(Minecraft mc) {
+        Window w = mc.getWindow();
+        var o = mc.options;
+        if (!state.containsKey("card")) {
+            state("card", GL11.glGetString(GL11.GL_RENDERER));
+            state("driver", GL11.glGetString(GL11.GL_VERSION));
+        }
+        state("size", w.getWidth() + "x" + w.getHeight() + (w.isFullscreen() ? " fullscreen" : ""));
+        state("fps_limit", w.getFramerateLimit() + " (option " + o.framerateLimit().get() + ")");
+        state("vsync", o.enableVsync().get());
+        state("render_distance", o.getEffectiveRenderDistance() + " (option " + o.renderDistance().get() + ")");
+        state("interface_hidden", o.hideGui);
+        state("camera", o.getCameraType() + (mc.isPaused() ? " paused" : ""));
+        state("game_mode", mc.gameMode == null || mc.level == null ? null : mc.gameMode.getPlayerMode().getName());
+        var riding = mc.player == null ? null : mc.player.getVehicle();
+        state("riding", riding == null ? null : riding.getType().toShortString());
+    }
+
+    private void state(String what, Object value) {
+        String v = String.valueOf(value);
+        if (!v.equals(state.put(what, v))) {
+            session.writer("state.csv").line(Stats.csv(System.currentTimeMillis(), what, v));
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public void onTick(ClientTickEvent.Post event) {
+        long now = System.nanoTime();
+        try {
+            Minecraft mc = Minecraft.getInstance();
+            // compared, not taken from ScreenEvent: other mods cancel and replace screens after it
+            if (mc.screen != screen) {
+                screen = mc.screen;
+                state("screen", screen == null ? "none" : screen.getClass().getName());
+            }
+            sounds(mc);
+        } catch (Throwable t) {
+            session.fail("client", t);
+        }
+        own += System.nanoTime() - now;
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public void onSound(PlaySoundEvent event) {
+        SoundInstance s = event.getSound();
+        sounds.add(new Asked(System.currentTimeMillis(), s == null ? event.getOriginalSound() : s));
+    }
+
+    /** By the end of the tick the engine has given the sound a source or refused it (silent, no source free, another mod). */
+    private void sounds(Minecraft mc) {
+        var ear = mc.gameRenderer.getMainCamera().getPosition();
+        for (Asked a = sounds.poll(); a != null; a = sounds.poll()) {
+            SoundInstance s = a.sound();
+            // a sound the engine never opened has no file and so no volume
+            boolean open = s.getSound() != null;
+            double distance = s.isRelative() ? Math.sqrt(s.getX() * s.getX() + s.getY() * s.getY() + s.getZ() * s.getZ())
+                    : Math.sqrt(ear.distanceToSqr(s.getX(), s.getY(), s.getZ()));
+            session.writer("sounds.csv").line(Stats.csv(a.utc(), s.getLocation(), s.getSource().getName(),
+                    open ? s.getVolume() : null, open ? s.getPitch() : null, s.getX(), s.getY(), s.getZ(), distance,
+                    mc.getSoundManager().isActive(s) ? "started" : "refused"));
+        }
     }
 
     @SubscribeEvent
     public void onLogin(ClientPlayerNetworkEvent.LoggingIn event) {
-        try {
-            Minecraft mc = Minecraft.getInstance();
-            ServerData server = mc.getCurrentServer();
-            session.player(mc.getUser().getName());
-            session.note("join " + (server == null ? "singleplayer" : "server " + server.ip));
-        } catch (Throwable t) {
-            session.fail("login", t);
-        }
+        session.note("join " + (Minecraft.getInstance().getCurrentServer() == null ? "singleplayer" : "server"));
     }
 
     @SubscribeEvent

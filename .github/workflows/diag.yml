@@ -1,0 +1,74 @@
+# Open Skies Diagnostics (diag/), only when it changes: build with unit tests, the same jar from the same sources,
+# the receiver's tests, and a play of a real client on a real server with a receiver (diag/check_play.py).
+name: diag
+
+on:
+  push:
+    branches: [main]
+    paths: ['diag/**', '.github/workflows/diag.yml']
+  pull_request:
+    paths: ['diag/**', '.github/workflows/diag.yml']
+
+concurrency:
+  group: diag-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  diag:
+    name: Диагностика
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Receiver tests
+        run: python3 diag/receiver/test_receiver.py
+
+      - name: Build and unit tests
+        working-directory: diag
+        run: ./gradlew build
+
+      - name: The jar is reproducible
+        working-directory: diag
+        run: |
+          sha256sum build/libs/*.jar | tee first.sha256
+          ./gradlew clean jar
+          sha256sum -c first.sha256
+
+      - name: Xvfb, Mesa and portablemc
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq xvfb libgl1-mesa-dri libglx-mesa0
+          pipx install portablemc==5.0.6
+
+      - name: Download cache
+        id: neoforge
+        run: echo "version=$(sed -n 's/^neoforge = "\(.*\)"$/\1/p' pack/pack.toml)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: run/boot-cache
+          key: boot-${{ steps.neoforge.outputs.version }}-pmc5.0.6
+
+      - name: Play with a receiver
+        working-directory: diag
+        run: xvfb-run -a -s "-screen 0 1280x720x24" python3 check_play.py
+
+      - uses: actions/upload-artifact@v6
+        if: failure()
+        with:
+          name: diag-play
+          path: |
+            run/play/*.log
+            run/play/*/logs/
+            run/play/*/osdiag/upload.log
+            run/play/inbox/
+          if-no-files-found: ignore

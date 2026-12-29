@@ -1,0 +1,12 @@
+[Unit]
+Description=Receiver of Open Skies Diagnostics (port 25580)
+
+[Service]
+ExecStart=/usr/bin/python3 %h/diag-receiver/receiver.py
+Restart=always
+RestartSec=5
+MemoryMax=512M
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target
