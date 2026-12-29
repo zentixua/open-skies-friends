@@ -89,7 +89,7 @@ final class ClientProbe {
         gpu.end();
         own.lap("card_time");
         shots.step(now);
-        own.lap("pictures");
+        own.lap(shots.rehearsing() ? "rehearsal" : "pictures");
         focus(now);
         own.lap("window");
         if (last != 0) {

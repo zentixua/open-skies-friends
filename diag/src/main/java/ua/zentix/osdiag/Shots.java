@@ -61,6 +61,11 @@ final class Shots {
         this.own = own;
     }
 
+    /** The picture before the first world: what it costs in the menu says nothing about the others. */
+    boolean rehearsing() {
+        return rehearsal;
+    }
+
     void request() {
         requested = true;
     }
