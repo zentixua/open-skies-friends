@@ -27,6 +27,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "tools"))
 import boot_check as boot  # noqa: E402
 
+# the last commit of the pack that had it
+OLD_JAR = ("https://raw.githubusercontent.com/zentixua/open-skies-friends/064cd1ffb30961fcca6aa63304c804d348d0701b"
+           "/jars/osdiag-1.0.2.jar")
 KEY, PLAYER, CANARY = "check-key", "BootCheck", "canary-of-the-chat"
 failures = []
 
@@ -179,7 +182,9 @@ def old_zip(work, proxy):
     for name, text in (("info.txt", "start_utc_ms=0\n"), ("closed", "x"), ("player", PLAYER), ("frames.csv", "utc_ms\n1\n")):
         with open(os.path.join(s, name), "w") as f:
             f.write(text)
-    subprocess.run([boot.java(), "-cp", glob.glob(os.path.join(HERE, "..", "jars", "osdiag-1.0.2.jar"))[0],
+    jar = os.path.join(folder, "osdiag-1.0.2.jar")
+    boot.download(OLD_JAR, jar)
+    subprocess.run([boot.java(), "-cp", jar,
                     "ua.zentix.osdiag.Uploader", folder, f"http://127.0.0.1:{proxy.port}", KEY, str(1 << 20), "3", "0", "none"],
                    timeout=60, stdout=subprocess.DEVNULL)
 
@@ -207,7 +212,7 @@ def main():
 
         # 1. it grows while the game runs
         boot.console(srv, "gamemode creative " + PLAYER, f"op {PLAYER}", "time set 6000", f"say {CANARY}",
-                     f"tp {PLAYER} 300 120 300", *(["execute at @p run summon item ~ ~-3 ~ {Item:{id:\"stone\",count:64}}"] * 500))
+                     f"tp {PLAYER} 300 120 300", *(["execute at @p run summon item ~ ~-3 ~ {PickupDelay:32767,Item:{id:\"stone\",count:64}}"] * 500))
         check(wait(60, lambda: size(there, "frames.csv")), "the client's data is at the receiver during the game")
         a = size(there, "frames.csv")
         check(wait(30, lambda: size(there, "frames.csv") > a), "and it grows")
