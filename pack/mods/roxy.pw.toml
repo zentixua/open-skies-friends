@@ -1,6 +1,7 @@
 name = "Roxy"
 filename = "roxy-1.21.1-NeoForge-0.5.1.jar"
 side = "client"
+pin = true
 
 [download]
 url = "https://cdn.modrinth.com/data/Ap78bKTp/versions/SQcEe4E5/roxy-1.21.1-NeoForge-0.5.1.jar"
