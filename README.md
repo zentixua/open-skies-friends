@@ -1,0 +1,1 @@
+Working materials for incoming #1362: the smoke of a mushroom saved from the running game (all of it Minecraft), a script that lets a strike fall into it in the lab, and pictures. Not part of the pack; this branch is deleted when the work is merged.

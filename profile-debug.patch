@@ -1,0 +1,426 @@
+diff --git a/mod/matter/src/main/java/ua/zentix/matter/Givers.java b/mod/matter/src/main/java/ua/zentix/matter/Givers.java
+index 4e1a207bc..d89e73e67 100644
+--- a/mod/matter/src/main/java/ua/zentix/matter/Givers.java
++++ b/mod/matter/src/main/java/ua/zentix/matter/Givers.java
+@@ -20,9 +20,9 @@ final class Givers {
+     /** The ground's height over a front's reach differs from that under its middle by so much of the reach, and by so much at most, m (est.). */
+     private static final float SLOPE = .25f, HILLS = 100;
+ 
+-    private static final class Giver { float x, y, z, r, begun, given, tall; boolean old; Object front; }
++    private static final class Giver { float x, y, z, r, begun, given, tall, until; Object front; }
+ 
+-    /** A cloud is fresh so long after its event began, s ({@link Release#old}: a cloud that rises or drifts is a new giver every few seconds); it is near the eye within so many m. */
++    /** A cloud is fresh so long after its event began, s ({@link Release#age}: a cloud that rises or drifts is a new giver every few seconds, and by its own beginning a minute's fire stayed fresh for two); it is near the eye within so many m. */
+     static final float FRESH = 60; private static final float NEAR = 600;
+     /** With a fresh cloud near, what is so many times farther off than it, and no nearer than so many m, gives way unless it is fresh too (est.). What a front lifted
+      * gives way beside the eye as well: it lies over the whole land, and a strike in the dust of a burst had cells fifteen times wider than its own. */
+@@ -37,10 +37,11 @@ final class Givers {
+     void add(Release s) {
+         float r = GROWS * (float) Math.cbrt(s.volume()) * .6f, x = s.x() + mid(s.shape().ax(), s), y = s.y() + mid(s.shape().ay(), s), z = s.z() + mid(s.shape().az(), s);
+         List<Giver> of = s.aside() ? asides : others;
+-        for (Giver g : of) if (square(g.x - x, g.y - y, g.z - z) < ONE * ONE) {
+-            g.r = Math.max(g.r, r); g.given = time; if (!s.old() && !fresh(g)) { g.old = false; g.begun = time; } return;
+-        }
+-        Giver g = new Giver(); g.x = x; g.y = y; g.z = z; g.r = r; g.old = s.old(); g.begun = g.given = time; of.add(g); crowd(of);
++        for (Giver g : of) { float off = square(g.x - x, g.y - y, g.z - z); if (off < ONE * ONE) {
++            // it covers all it gave: a strike seven metres from an old fire was no fresh matter by its own place, was born in the cells of the old dust, sixteen times its own, and lost its throw
++            g.r = Math.max(g.r, (float) Math.sqrt(off) + r); g.given = time; float until = time + FRESH - s.age(); if (until > time && !fresh(g)) g.begun = time; g.until = Math.max(g.until, until); return;
++        } }
++        Giver g = new Giver(); g.x = x; g.y = y; g.z = z; g.r = r; g.begun = g.given = time; g.until = time + FRESH - s.age(); of.add(g); crowd(of);
+     }
+ 
+     private static float mid(double along, Release s) { return s.shape().kind() == ua.zentix.matter.source.Shape.Kind.COLUMN ? (float) along / 2 : 0; }
+@@ -65,8 +66,8 @@ final class Givers {
+     /** The dust a front has lifted so far: a disc round ({@code x}, {@code z}) as wide as its {@code reach}, {@code top} high over the ground at {@code y}. */
+     void front(Object front, float x, float y, float z, float reach, float top) {
+         if (!(reach > 0)) return;
+-        Giver g = null; for (Giver o : others) if (o.front == front) g = o; if (g == null) for (Giver o : others) if (o.front == KEPT) { g = o; g.front = front; break; }
+-        if (g == null) { g = new Giver(); g.front = front; g.x = x; g.z = z; g.begun = g.given = time; others.add(g); crowd(others); }
++        Giver g = null; for (Giver o : others) if (o.front == front) g = o; if (g == null) for (Giver o : others) if (o.front == KEPT && Math.abs(o.r - reach - flat(o.x - x, o.z - z)) < .25f * o.r) { g = o; g.front = front; break; }
++        if (g == null) { g = new Giver(); g.front = front; g.x = x; g.z = z; g.begun = g.given = time; g.until = time + FRESH; others.add(g); crowd(others); }
+         float hills = Math.min(SLOPE * reach, HILLS); g.y = y - hills; g.tall = top + 2 * hills; g.given = time;
+         g.r = reach + flat(g.x - x, g.z - z);       // what it lifted first has gone with the wind since
+     }
+@@ -80,17 +81,17 @@ final class Givers {
+     /** Whether nothing but what gives way is in the air. */
+     boolean alone() { return others.isEmpty(); }
+ 
+-    @Override public String toString() { return asides.size() + " of " + (asides.size() + others.size()); }
++    @Override public String toString() { if (Boolean.getBoolean("dbg.say")) { StringBuilder b = new StringBuilder("time " + time + " reach " + reach + " near " + near + " fresh " + fresh.size() + " beside " + beside.size() + " rest " + rest.size()); for (Giver g : others) if (Math.abs(g.x) < 60 && Math.abs(g.z) < 60 || fresh(g)) b.append(" {%.0f %.0f %.0f r%.1f begun %.2f given %.2f until %.2f %s}".formatted(g.x, g.y, g.z, g.r, g.begun, g.given, g.until, g.front != null)); return b.toString(); } return asides.size() + " of " + (asides.size() + others.size()); }
+ 
+-    /** All that is known, for a kept state ({@code LabState}); a front is known again by where it began. */
++    /** All that is known, for a kept state ({@code LabState}); a front is known again by how far it has come. */
+     void write(java.io.DataOutput o) throws java.io.IOException {
+         o.writeFloat(time); o.writeFloat(reach); o.writeInt(asides.size()); o.writeInt(others.size());
+-        for (List<Giver> of : List.of(asides, others)) for (Giver g : of) { for (float v : new float[]{g.x, g.y, g.z, g.r, g.begun, g.given, g.tall}) o.writeFloat(v); o.writeBoolean(g.old); o.writeBoolean(g.front != null); }
++        for (List<Giver> of : List.of(asides, others)) for (Giver g : of) { for (float v : new float[]{g.x, g.y, g.z, g.r, g.begun, g.given, g.tall, g.until}) o.writeFloat(v); o.writeBoolean(g.front != null); }
+     }
+     void read(java.io.DataInput i) throws java.io.IOException {
+         clear(); time = i.readFloat(); reach = i.readFloat(); int[] n = {i.readInt(), i.readInt()};
+         for (int k = 0; k < 2; k++) for (int j = 0; j < n[k]; j++) {
+-            Giver g = new Giver(); g.x = i.readFloat(); g.y = i.readFloat(); g.z = i.readFloat(); g.r = i.readFloat(); g.begun = i.readFloat(); g.given = i.readFloat(); g.tall = i.readFloat(); g.old = i.readBoolean(); g.front = i.readBoolean() ? KEPT : null; (k == 0 ? asides : others).add(g);
++            Giver g = new Giver(); g.x = i.readFloat(); g.y = i.readFloat(); g.z = i.readFloat(); g.r = i.readFloat(); g.begun = i.readFloat(); g.given = i.readFloat(); g.tall = i.readFloat(); g.until = i.readBoolean() || !Boolean.getBoolean("dbg.fresh") ? -1 : g.begun + FRESH; /* dbg.v1 */ g.front = i.readBoolean() ? KEPT : null; (k == 0 ? asides : others).add(g);
+         }
+     }
+     private static final Object KEPT = new Object();
+@@ -125,7 +126,7 @@ final class Givers {
+     /** From the eye to the edge of a cloud, m. */
+     private float far(Giver g) { return (float) Math.sqrt(square(g.x - eyeX, g.y - eyeY, g.z - eyeZ)) - g.r; }
+ 
+-    private boolean fresh(Giver g) { return !g.old && time - g.begun < FRESH; }
++    private boolean fresh(Giver g) { return time < g.until; }
+ 
+     /** Whether matter in the box gives way for being old and far off, or a front's, while something fresh stands near. */
+     boolean far(float x, float y, float z, float s, float t) {
+diff --git a/mod/matter/src/main/java/ua/zentix/matter/Matter.java b/mod/matter/src/main/java/ua/zentix/matter/Matter.java
+index c765a991f..69ae20d14 100644
+--- a/mod/matter/src/main/java/ua/zentix/matter/Matter.java
++++ b/mod/matter/src/main/java/ua/zentix/matter/Matter.java
+@@ -640,7 +640,8 @@ public final class Matter {
+         float[] all = {};
+         for (Event s : of) {
+             if (s.thin == null || s.age(t, now) + STEP <= 0) continue;
+-            float[] one = s.thin.apply(s.age(t, now)).clone(); for (int i = 0; i < one.length; i += 6) { one[i] += (float) (s.at.x - originX); one[i + 1] += (float) (s.at.z - originZ); one[i + 2] += (float) s.at.y; one[i + 3] += (float) s.at.y; }
++            float[] of6 = s.thin.apply(s.age(t, now)), one = new float[of6.length / 6 * MatterEngine.THIN];
++            for (int i = 0, k = 0; i < of6.length; i += 6, k += MatterEngine.THIN) { System.arraycopy(of6, i, one, k, 6); one[k] += (float) (s.at.x - originX); one[k + 1] += (float) (s.at.z - originZ); one[k + 2] += (float) s.at.y; one[k + 3] += (float) s.at.y; one[k + 6] = (float) s.age(t, now); }
+             int n = all.length; all = Arrays.copyOf(all, n + one.length); System.arraycopy(one, 0, all, n, one.length);
+         }
+         return all;
+@@ -888,7 +889,7 @@ public final class Matter {
+             MatterCalls.mark("pace"); List<Release> in = new ArrayList<>();
+             // the wind of that moment: a joiner's past had its own
+             Surroundings.Wind w = around.wind(level, Math.max(now - t, 0));
+-            engine.vast = events.stream().anyMatch(s -> s.vast && s.age(t, now) + STEP > 0); whole(t, now, step); engine.thin = thin(events, t, now); skin(t, now); hot(t, now); engine.law.windX = (float) w.x(); engine.law.windZ = (float) w.z(); engine.law.stirred = (float) w.stirred();
++            engine.vast = Boolean.getBoolean("dbg.vast") || events.stream().anyMatch(s -> s.vast && s.age(t, now) + STEP > 0); whole(t, now, step); engine.thin = thin(events, t, now); skin(t, now); hot(t, now); engine.law.windX = (float) w.x(); engine.law.windZ = (float) w.z(); engine.law.stirred = (float) w.stirred();
+             // of very many the engine may have no place for all: who had to wait goes first, and gives at once what it owes
+             List<Event> all = events; if (waiting) { all = new ArrayList<>(events); all.sort(java.util.Comparator.comparingDouble(s -> Double.isNaN(s.given) ? Double.isNaN(s.due) ? 0 : s.due - s.age(t, now) : s.given - s.age(t, now))); }
+             int places = engine.places(), fresh = 0; waiting = false; long first = 0;
+@@ -909,13 +910,15 @@ public final class Matter {
+                 // neither a clock that waits for the server nor a stall of the game loses or repeats anything
+                 if (until <= s.given) { if (s.wave != null) engine.wave(s.wave, s.given, step); continue; }
+                 // what is born over a stretch of land is not held by one house; all else stays on its side of the walls
++                // a burst begins with a whole step: begun in the middle of one, beside other smoke, its first gas came over the step's whole length, threw half as hard, and a Grad lay as a heap
++                double now_ = until; if (s.sudden && s.given == 0) until = Math.max(until, step);
+                 double x = s.at.x - originX, z = s.at.z - originZ; List<Release> of = new ArrayList<>();
+                 for (Emitter e : s.source.emitters()) {
+                     Release r = s.burning == null ? Release.of(e, x, s.at.y, z, s.given, until) : Release.of(e, x, s.at.y, z, ahead(s.burning, s.given, s.age(now, now)), ahead(s.burning, until, s.age(now, now)), until - s.given);
+                     if (r == null) continue;
+-                        if (s.aside) r = r.giving(); of.add(s.steady || age > Givers.FRESH ? r.aged() : r);
++                        if (s.aside) r = r.giving(); of.add(s.steady ? r.aged() : r.aged((float) age));
+                 }
+-                if (s.wave != null) engine.wave(s.wave, until, step);
++                if (s.wave != null) engine.wave(s.wave, now_, step);
+                 if (!fits(in.size(), of.size(), places)) { waiting = true; continue; }
+                 if (!s.wide) { MatterCalls.mark("events"); if (!of.isEmpty() || s.pent > Release.NONE) s.pent = Release.indoors(of, blocks, walls(s, age, t), x, s.at.y, z, s.pent, step); MatterCalls.mark("indoors"); }
+                 if (!of.isEmpty() || s.wave != null) engine.gave(s.fades);
+diff --git a/mod/matter/src/main/java/ua/zentix/matter/MatterEngine.java b/mod/matter/src/main/java/ua/zentix/matter/MatterEngine.java
+index f8134066d..0d159f964 100644
+--- a/mod/matter/src/main/java/ua/zentix/matter/MatterEngine.java
++++ b/mod/matter/src/main/java/ua/zentix/matter/MatterEngine.java
+@@ -279,7 +279,11 @@ public final class MatterEngine {
+         if (givers.yields() && !givers.near() && far * dear < 1.02f) { givers.yielded(); far = 1; }
+         // the others' cells are as if what gives way were not there, while it still can
+         double gives = gives(aside, more, may) + gone(far, old, old - yieldingFar); if (gives == more + old) gives -= grid.readyAside();
+-        tight = tight(tight, (float) ((grid.freeSlots() - held + ready + gives) / slots + (givers.yields() ? TAKES : 0)), (float) (leaving / slots), used, few);
++        double free = (grid.freeSlots() - held + ready + gives) / slots + (givers.yields() ? TAKES : 0);
++        // a place that was refused says more than any count: a Shahed's cloud kept half a metre in the lowest sixteen, had no slot above them, and showed the border as a straight cut
++        if (Boolean.getBoolean("dbg.say")) { int[] w = new int[11]; for (Brick b : grid.at) if (b != null && b.way() == 2) w[b.level]++; System.out.printf("DEN t=%.2f tight %.2f free %d ready %d gives %.0f leaving %d denied %s old %s all %s%n", time, tight, grid.freeSlots(), ready, gives, leaving, java.util.Arrays.toString(DEN), java.util.Arrays.toString(w), java.util.Arrays.toString(bricksByLevel())); java.util.Arrays.fill(DEN, 0); }
++        if (denied > 0) free = Math.min(free, DENIED); denied = 0;
++        tight = tight(tight, (float) free, (float) (leaving / slots), used, few);
+     }
+ 
+     /** When something last gave matter whose cloud fades ({@link Matter.Event#fades}), and anything else, s. */
+@@ -306,7 +310,7 @@ public final class MatterEngine {
+     /** Of its bricks, those as good as free for the others: all, while its cells can still grow. */
+     static double gives(float aside, int more, double may) { return aside < COARSEST ? more : Math.max(more - may, 0) / 2; }
+     /** The same where {@code soon} are left once those told to go are gone. */
+-    static double gone(float far, int more, double soon) { return far < WIDEST ? more : more - soon; }
++    static double gone(float far, int more, double soon) { return more - soon; }
+     static final double ASIDE = .4, LEAST = .04;
+     /** Between the shares of free bricks at which {@link #tight} tightens and lets go. */
+     private static final double RESERVE = .23;
+@@ -327,6 +331,8 @@ public final class MatterEngine {
+     private boolean handed;
+     /** A share of the slots that an old burst's fewest bricks leave no room to hold in reserve: with it the strike's cells grew without end, for the old have no more to give. */
+     static final double TAKES = .12;
++    /** So few slots count as free once a place was refused: the cells grow by a thirtieth a step till none is. */
++    private static final double DENIED = .08;
+     /** Readings after which a brick told to go is no more counted on: finer ones lie beside it. */
+     private static final int STUCK = 40;
+     /** Whose cells give way and how much, for a kept state. */
+@@ -388,10 +394,11 @@ public final class MatterEngine {
+     /** Round clouds that keep their shape: middle, radius and the finest cells for them, m; five numbers each. */
+     public float[] whole = {};
+     /**
+-     * Upright columns too thin for the cells that the eye's distance asks for: x, z, foot, top, radius and the widest cells for them, m; six numbers each. A stem two cells wide is a
++     * Upright columns too thin for the cells that the eye's distance asks for: x, z, foot, top, radius and the widest cells for them, m, and how long ago their event began, s; {@link #THIN} numbers each. A stem two cells wide is a
+      * chain of lumps with holes between. They keep them while the rest is up to {@link #SPARED} times coarser: when bricks run short the mist and dust about it give way first.
+      */
+     public float[] thin = {};
++    static final int THIN = 7;
+     /** By the bricks of a great cloud in its mist, 448 in all: 1.3 to 2.5 (est.). */
+     private static final float SPARED = 3;
+     /** Their motion, m/s: how fast they widen, rise and grow in half their height, and that half height, m; four numbers each; none: the flow alone shapes them. */
+@@ -498,9 +505,10 @@ public final class MatterEngine {
+     /** The widest cells for a box, by the thin columns that meet it. The stem of an old burst keeps those it had when something fresh began ({@link #gaze}): it asked for its finest again, and took all the slots there were. */
+     private float widest(float x, float y, float z, float s, float t, float slack, int way) {
+         float cell = Float.MAX_VALUE;
+-        for (int i = 0; i < thin.length; i += 6) {
+-            float dx = Math.max(Math.max(x - thin[i], thin[i] - x - s), 0), dz = Math.max(Math.max(z - thin[i + 1], thin[i + 1] - z - s), 0), r = thin[i + 4] * slack * (way == 2 ? STEM : 1);
+-            if (dx * dx + dz * dz < r * r && y < thin[i + 3] && y + t > thin[i + 2]) cell = Math.min(cell, thin[i + 5] * sweep(x + s / 2 - thin[i], y + t / 2 - (thin[i + 2] + thin[i + 3]) / 2, z + s / 2 - thin[i + 1], thin[i + 4]) * Math.max(Math.min(tight, 1), (way == 2 ? Math.max(tight, Math.min(far, stood)) : tight) / SPARED) / slack);
++        for (int i = 0; i < thin.length; i += THIN) {
++            boolean old = way == 2 || !Boolean.getBoolean("dbg.fresh") && givers.yields() && thin[i + 6] > Givers.FRESH;      // a small fresh cloud beside an old stem does not bring the whole stem back
++            float dx = Math.max(Math.max(x - thin[i], thin[i] - x - s), 0), dz = Math.max(Math.max(z - thin[i + 1], thin[i + 1] - z - s), 0), r = thin[i + 4] * slack * (old ? STEM : 1);
++            if (dx * dx + dz * dz < r * r && y < thin[i + 3] && y + t > thin[i + 2]) cell = Math.min(cell, thin[i + 5] * sweep(x + s / 2 - thin[i], y + t / 2 - (thin[i + 2] + thin[i + 3]) / 2, z + s / 2 - thin[i + 1], thin[i + 4]) * Math.max(Math.min(tight, 1), (old ? Math.max(tight, Math.min(far, stood)) : tight) / SPARED) / slack);
+         }
+         return cell;
+     }
+@@ -622,7 +630,7 @@ public final class MatterEngine {
+         for (int x = floor(x0 / s); x <= floor(x1 / s); x++) for (int y = floor(y0 / t); y <= floor(y1 / t); y++) for (int z = floor(z0 / s); z <= floor(z1 / s); z++) {
+             if (cut || round != null && !meets(x * s, y * t, z * s, s, t, round)) continue;
+             if (counted >= 0) { if (counted++ < placed) continue; if (counted - 1 > placed && (counted & 7) == 0 && enough()) { placed = counted - 1; cut = true; continue; } }
+-            int before = grid.births; Brick b = grid.make(level, x, y, z); aside(before);
++            int before = grid.births, had = grid.refused; Brick b = grid.make(level, x, y, z); aside(before); if (b == null) denied(had, level, x, y, z);
+             if (looks != 0) for (int i = grid.fresh.size() - 1; i >= 0 && grid.fresh.get(i).born > before; i--) grid.fresh.get(i).ahead = true;
+             for (; b != null; b = b.parent) { if (b.born > before && (b.parent == null || !b.parent.shades)) b.grain = 0; b.idle = Math.min(b.idle, -6); b.smooth = -20; b.ahead &= looks != 0; }
+         }
+@@ -630,6 +638,10 @@ public final class MatterEngine {
+ 
+     /** The way of the place beside {@code b}: a strike's bricks do not hand their right on to the old haze round them. */
+     private int way(Brick b, int l, int x, int y, int z) { if (!givers.yields()) return b.way(); float s = MatterGrid.ACROSS[l] * 16, t = MatterGrid.UP[l] * 16; return givers.far(x * s, y * t, z * s, s, t) ? 2 : b.way() == 2 ? 0 : b.way(); }
++    /** Places found no slot since the last {@link #budget}, but for those of matter that gives way. */
++    private int denied;
++    private void denied(int before, int l, int x, int y, int z) { float s = MatterGrid.ACROSS[l] * 16, t = MatterGrid.UP[l] * 16; if (looks == 0 && grid.refused != before && !givers.far(x * s, y * t, z * s, s, t) && !givers.aside(x * s, y * t, z * s, s, t)) { denied++; if (Boolean.getBoolean("dbg.say")) DEN[l]++; } }
++    static final int[] DEN = new int[11];
+     /** The bricks made since {@code before} births learn whose they are. */
+     private void aside(int before) { for (int i = grid.fresh.size() - 1; i >= 0 && grid.fresh.get(i).born > before; i--) { Brick b = grid.fresh.get(i); whose(b); } }
+ 
+@@ -773,19 +785,23 @@ public final class MatterEngine {
+         work(1); began = vast || began && grid.deep > MatterGrid.SHALLOW; vast |= soonVast && !soon.isEmpty(); deepen(); end = time + dt;
+         double hard = crossed * dt / CROSSES;   // of its own cells: fast air far off, in cells of a hundred metres, asks for no shorter steps of the fine ones here
+         if (!owed.isEmpty()) { owed.addAll(now); now = owed; owed = new ArrayList<>(); }      // the oldest first
+-        MatterCalls.mark(null); now = now.stream().map(r -> r.roofed() ? r : r.fitted(blocks, MatterGrid.ACROSS[levelFor(r)], dt, law.windX, law.windZ)).toList(); MatterCalls.mark("fitted");
+         if (bare() && gaveOther < time - dt) gaveOther = -1e9; if (bare()) givers.clear();       // the first matter of a new cloud: what gave the last one is gone, and the origin may have moved since
++        // what is fresh is known, and has its own cells, before it is asked how it fits them: by the cells of the old smoke a strike's fire stood as a plume of sixty metres down the wind, and its cloud rose without that heat
++        for (Release r : now) if (r.age() < Givers.FRESH) givers.add(r); gaze();
++        MatterCalls.mark(null); now = now.stream().map(r -> r.roofed() ? r : r.fitted(blocks, MatterGrid.ACROSS[levelFor(r)], dt, law.windX, law.windZ)).toList(); MatterCalls.mark("fitted");
+         for (Release r : now) givers.add(r); waves.tell(givers, end, blocks); gaze();
+         double left = Math.exp(-dt / THROWN); thrown *= left; heavy *= left; for (Release r : now) { double g = r.amounts().grains(); thrown += g; heavy += g * r.dust().heavy(); }
+         double[] of = new double[now.size()];
+         for (int i = 0; i < of.length; i++) { hard = Math.max(hard, of[i] = parts(now.get(i), dt)); if (of[i] > 1) driven = end + CALMS; }
+         hard = Math.max(hard, bodies.parts(grid, time, dt)); parts = hard / dt;
+-        int n = (int) Math.clamp(Math.ceil(hard), 1, most());
+-        List<Release> given = Release.joined(share(now, of, n, owed)); float d = dt / n;
++        credit = Math.min(credit + WORK, PARTS * grid.slots); int n = (int) Math.clamp(Math.ceil(hard), 1, most()); credit = Math.max(credit - n * (grid.slots - grid.freeSlots()), 0);
++        if (Boolean.getBoolean("dbg.map")) { int step = (int) Math.round((time - Float.parseFloat(System.getProperty("dbg.zero", "0"))) / .05); if (step >= 0 && (step < 8 || step < 30 && step % 4 == 0 || step % 10 == 0 || step == 51 || step == 61 || step == 71)) dbg(step); }
++        if (Boolean.getBoolean("dbg.say") && now.stream().anyMatch(r -> r.amounts().gas() > 0 && r.age() < 3)) { StringBuilder b = new StringBuilder("DBR t=%.2f tight=%.2f cells=%.2f free=%d".formatted(time, tight, cells, grid.freeSlots())); for (Release r : now) if (r.amounts().gas() > .5 && r.age() < 5) b.append(" way2=%s grain=%.2f widest=%.2f angle=%.4f at %.0f %.0f %.0f eye %.0f %.0f %.0f whole=%s givers=%s ".formatted(givers.far(r.x(), r.y(), r.z(), 0, 0), grain(r.x(), r.y(), r.z(), 1), widest(r.x(), r.y(), r.z(), 0, 0, 1, 0), law.angle, r.x(), r.y(), r.z(), eyeX, eyeY, eyeZ, java.util.Arrays.toString(whole), givers)).append(" [%s L%d gas%.0f r%.1f h%.1f push%.0f heat%.0f]".formatted(r.shape().kind(), levelFor(r), r.amounts().gas(), r.shape().radius(), r.shape().height(), r.amounts().outward(), r.amounts().heat())); System.out.println(b); }
++        List<Release> given = Release.joined(share(now, of, n, owed)); float d = dt / n; if (Boolean.getBoolean("dbg.say") && (hard > 1 || n > 1)) System.out.printf("DBG t=%.2f hard=%.1f n=%d most=%d used=%d now=%d%n", time, hard, n, most(), grid.slots - grid.freeSlots(), now.size());
+         for (int i = 0; i < n; i++) {
+             // of the step after this one only its likely length is known
+             float next = i < n - 1 ? d : dt;
+-            prepare(() -> { MatterCalls.mark(null); listen(d); MatterCalls.mark("listen"); grid.pass(); budget(); lacked = grid.refused; asked = grid.births - grid.ahead(); MatterCalls.mark("budget"); });
++            prepare(() -> { MatterCalls.mark(null); listen(d); MatterCalls.mark("listen"); grid.pass(); budget(); lacked = grid.refused; had = grid.freeSlots(); asked = grid.births - grid.ahead(); MatterCalls.mark("budget"); });
+             prepare(() -> room(given, 0, false)); prepare(() -> front(d)); prepare(() -> fit(d, given)); prepare(this::opening); if (i == n - 1 && !soon.isEmpty()) { prepare(() -> look(Math.clamp(works.left(), LOOKS / 4, LOOKS))); prepare(this::opening); } prepare(this::settle); works.add(new Works.Work(Costs.SOURCES, costs.of(Costs.SOURCES), () -> sources(d, given), true));
+             add(Costs.MATTER, () -> matter(d));
+             for (int k = 1; k < 3; k++) { int pass = k; add(pass == 1 ? Costs.SECOND : Costs.THIRD, () -> transport(pass)); }
+@@ -801,7 +817,9 @@ public final class MatterEngine {
+     boolean violent(double dt) { return parts * dt > most(); }
+ 
+     /** Parts a step may be cut into: fewer the more bricks each of them works on. */
+-    private int most() { return Math.clamp(WORK / Math.max(grid.slots - grid.freeSlots(), 1), 1, PARTS); }
++    private int most() { if (System.getProperty("dbg.parts") != null) return Integer.getInteger("dbg.parts"); return (int) Math.clamp(credit / Math.max(grid.slots - grid.freeSlots(), 1), 1, PARTS); }
++    /** Bricks that may be solved now: {@link #WORK} more each step, so a lone burst beside a great cloud has all its parts, and a raid as many as before in the mean. With two parts of six it threw a sixth as hard. */
++    private double credit;
+ 
+     /** Sources the next step can still take beside what is owed. */
+     int places() { return MOST - owed.size(); }
+@@ -857,13 +875,13 @@ public final class MatterEngine {
+     }
+ 
+     /** The step asks for far more bricks than there are: {@link #fit} will ask for all of them again, so no more are asked for now. */
+-    boolean cramped() { return grid.refused != lacked && grid.births - asked >= grid.slots / 4 && tight < 64; }
++    boolean cramped() { return grid.refused != lacked && grid.births - asked >= (Boolean.getBoolean("dbg.honest") ? Math.min(grid.slots / 4, had / 2) : grid.slots / 4) && tight < 64; }
+ 
+     /** Bricks for what the waves lift. */
+     private void front(float dt) { if (cramped()) return; boolean all = waves.room(this, time, time + dt, blocks, this::enough); MatterCalls.mark("waves"); if (!all) later(() -> front(dt)); }
+ 
+     /** Places refused, and bricks born, before this step asked for its own. */
+-    private int lacked, asked;
++    private int lacked, asked, had;
+ 
+     /**
+      * A great burst asks for far more bricks at once than there are, and {@link #budget} grows the cells only from step to step: those asked first had all the slots, the rest of the
+@@ -1024,7 +1042,7 @@ public final class MatterEngine {
+         aprons(phi, 1);
+         advU.use(); MatterGl.read(0, u); MatterGl.read(2, phi); advU.i("MODE", 1); MatterGl.write(0, u1, MatterGl.RGBA16F); ends(advU, total * 2); over(advU, 8);
+         if (law.confinement > 0) { aprons(u1, 1); curl.use(); MatterGl.read(0, u1); MatterGl.write(0, phi, MatterGl.RGBA16F); over(curl, 8); aprons(phi, 0); }
+-        force.use(); force.f("LOAD", (float) (law.load * (thrown > 0 ? heavy / thrown : 1))); force.f4("FORCE", law.confinement, law.dustWeight, law.calmClean, law.calmMatter); force.f("MIXES", law.stirred); force.f("ROLLS", law.rolls); lobes(force);
++        force.use(); force.f("LOAD", (float) (law.load * (thrown > 0 && System.getProperty("dbg.load") == null ? heavy / thrown : 1) * Float.parseFloat(System.getProperty("dbg.load", "1")))); force.f4("FORCE", law.confinement, law.dustWeight * Float.parseFloat(System.getProperty("dbg.dustw", "1")), law.calmClean, law.calmMatter); force.f("MIXES", law.stirred); force.f("ROLLS", law.rolls); lobes(force);
+         MatterGl.read(0, u1); MatterGl.read(2, m); MatterGl.read(3, phi); MatterGl.read(4, n); MatterGl.write(0, u, MatterGl.RGBA16F); ends(force, total * 2); over(force, 8); if (mixed != law.stirred) { mixed = law.stirred; MatterGl.Program apron = now(this.apron); apron.use(); wind(apron); }
+         if (touch.groups() > 0) { GL30C.glBindBufferBase(GL43C.GL_SHADER_STORAGE_BUFFER, 3, sums); push.use(); ends(push, touch.groups()); touched(push); }
+         if (waves.throwing(time)) { hurl.use(); waves.use(hurl, time, time + next); MatterGl.write(0, u, MatterGl.RGBA16F); MatterGl.read(0, u1); MatterGl.read(1, a); MatterGl.read(2, m); ends(hurl, total * 2); over(hurl, 8); }
+@@ -1323,6 +1341,28 @@ public final class MatterEngine {
+         return sum;
+     }
+ 
++    private void slice(int step) {
++        java.nio.FloatBuffer mm = org.lwjgl.system.MemoryUtil.memAllocFloat(ax * PAD * ay * PAD * az * PAD * 4), uu = org.lwjgl.system.MemoryUtil.memAllocFloat(ax * PAD * ay * PAD * az * PAD * 4); GL11C.glBindTexture(GL12C.GL_TEXTURE_3D, m); GL11C.glGetTexImage(GL12C.GL_TEXTURE_3D, 0, GL11C.GL_RGBA, GL11C.GL_FLOAT, mm); GL11C.glBindTexture(GL12C.GL_TEXTURE_3D, u); GL11C.glGetTexImage(GL12C.GL_TEXTURE_3D, 0, GL11C.GL_RGBA, GL11C.GL_FLOAT, uu);
++        for (int y : new int[]{70, 78, 82, 86, 94, 102}) for (float x : new float[]{-6, -2, 2, 6}) { StringBuilder o = new StringBuilder("CUT %d y%d x%.0f:".formatted(step, y, x)); for (float z = -30; z < 31; z += 4) for (int l = 0; l < grid.deep; l++) { float a = MatterGrid.ACROSS[l], p = MatterGrid.UP[l]; int cx = floor(x / a), cy = floor(y / p), cz = floor(z / a); Brick b = grid.get(l, cx >> 4, cy >> 4, cz >> 4); if (b == null) continue; int k = 4 * (b.slot % ax * PAD + 1 + (cx & 15) + ax * PAD * (b.slot / ax % ay * PAD + 1 + (cy & 15) + ay * PAD * (b.slot / (ax * ay) * PAD + 1 + (cz & 15)))); o.append(" %d/%d %.2f %.0f,%.0f".formatted(l, b.way(), mm.get(k) + mm.get(k + 1), uu.get(k), uu.get(k + 1))); break; } System.out.println(o); }
++        org.lwjgl.system.MemoryUtil.memFree(mm); org.lwjgl.system.MemoryUtil.memFree(uu);
++    }
++
++    private void dbg(int step) {
++        if (step == 20 || step == 40 || step == 51 || step == 61 || step == 71) slice(step);
++        if (step == 3 || step % 20 == 0) for (int l = 0; l < 7; l++) { float hh = MatterGrid.ACROSS[l] * 16, uu = MatterGrid.UP[l] * 16; int[] c = new int[4]; StringBuilder els = new StringBuilder(); for (Brick q : grid.levels.get(l)) { float dx = Math.max(Math.max(q.x * hh, -q.x * hh - hh), 0), dz = Math.max(Math.max(q.z * hh, -q.z * hh - hh), 0); boolean by = dx < 33 && dz < 33; c[(by ? 0 : 2) + (q.way() == 2 ? 1 : 0)]++; if (l < 5 && (!by || l < 3)) els.append(" %s%d,%d,%d/%d/%.1e".formatted(by ? "*" : "", (int) (q.x * hh), (int) (q.y * uu), (int) (q.z * hh), q.way(), q.smooth * 1.)); } System.out.printf("OWN %d L%d by %d old %d else %d old %d refused %d free %d :%s%n", step, l, c[0], c[1], c[2], c[3], grid.refused, grid.freeSlots(), els); }
++        double[] box = {-24, 64, -24, 24, 120, 24}, h = held(box); double w = h[0] + h[1];
++        java.nio.FloatBuffer all = org.lwjgl.system.MemoryUtil.memAllocFloat(ax * PAD * ay * PAD * az * PAD * 4), mm = org.lwjgl.system.MemoryUtil.memAllocFloat(ax * PAD * ay * PAD * az * PAD * 4);
++        GL11C.glBindTexture(GL12C.GL_TEXTURE_3D, u); GL11C.glGetTexImage(GL12C.GL_TEXTURE_3D, 0, GL11C.GL_RGBA, GL11C.GL_FLOAT, all); GL11C.glBindTexture(GL12C.GL_TEXTURE_3D, m); GL11C.glGetTexImage(GL12C.GL_TEXTURE_3D, 0, GL11C.GL_RGBA, GL11C.GL_FLOAT, mm);
++        double[] s = new double[8]; double[] heat = new double[7], up = new double[7], dust = new double[7], vol = new double[7];
++        for (Brick b : grid.at) { if (b == null) continue; float a = MatterGrid.ACROSS[b.level], p = MatterGrid.UP[b.level]; double v = a * a * p; int over = b.level == 0 ? 1 : MatterGrid.ratioUp(b.level - 1);
++            for (int z = 0; z < 16; z++) for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) { if (b.child[(x >> 3) + 2 * (y * over >> 4) + 4 * (z >> 3)] != null) continue;
++                double cx = (b.x * 16 + x + .5) * a, cy = (b.y * 16 + y + .5) * p, cz = (b.z * 16 + z + .5) * a; if (cx < box[0] || cy < box[1] || cz < box[2] || cx > box[3] || cy > box[4] || cz > box[5]) continue;
++                int k = 4 * (b.slot % ax * PAD + 1 + x + ax * PAD * (b.slot / ax % ay * PAD + 1 + y + ay * PAD * (b.slot / (ax * ay) * PAD + 1 + z))); double uy = all.get(k + 1), d = (mm.get(k) + mm.get(k + 1)) * v, sp = Math.sqrt(all.get(k) * all.get(k) + uy * uy + all.get(k + 2) * all.get(k + 2));
++                s[0] += uy * v; s[1] += uy * d; s[2] += d; s[3] = Math.max(s[3], uy); s[4] = Math.max(s[4], sp); int q = (int) Math.min((cy - 64) / 8, 6); heat[q] += mm.get(k + 3) * v; up[q] += uy * v; dust[q] += d; vol[q] += v; } }
++        org.lwjgl.system.MemoryUtil.memFree(all); org.lwjgl.system.MemoryUtil.memFree(mm); StringBuilder o = new StringBuilder("SUM %d soot %.1f fine %.1f coarse %.1f heat %.0f grains %.2f mid y %.2f upmom %.0f dustup %.2f maxup %.1f max %.1f wind %.2f %.2f |".formatted(step, h[0], h[1], h[2], h[3], h[5], h[10] / Math.max(w, 1e-9), s[0], s[1] / Math.max(s[2], 1e-9), s[3], s[4], law.windX, law.windZ));
++        for (int q = 0; q < 7; q++) o.append(" [h%.0f u%.2f d%.0f]".formatted(heat[q], up[q] / Math.max(vol[q], 1), dust[q])); System.out.println(o);
++    }
++
+     /** Checks run without frames in between: wait for each reading. */
+     public boolean wait;
+ 
+@@ -1387,7 +1427,7 @@ public final class MatterEngine {
+                     int x = b.x + (n == 0 ? e : 0), y = b.y + (n == 1 ? e : 0), z = b.z + (n == 2 ? e : 0);
+                     // no finer than is asked for there: such a brick would go again
+                     int l = b.level; for (; l < grid.deep - 1 && grid.get(l, x, y, z) == null && levelFor(l, x, y, z, 1, way(b, l, x, y, z)) > l; l++) { y = MatterGrid.ratioUp(l) == 2 ? y >> 1 : y; x >>= 1; z >>= 1; }
+-                    { int before = grid.births; Brick q = grid.make(l, x, y, z); aside(before); if (q != null && q.idle > 0) q.idle = 0; }
++                    { int before = grid.births, had = grid.refused; Brick q = grid.make(l, x, y, z); aside(before); if (q == null) denied(had, l, x, y, z); if (q != null && q.idle > 0) q.idle = 0; }
+                 }
+             if (b.leaves(patience)) gone.add(b);
+         }
+diff --git a/mod/matter/src/main/java/ua/zentix/matter/Release.java b/mod/matter/src/main/java/ua/zentix/matter/Release.java
+index 2898f1146..a84d6ceae 100644
+--- a/mod/matter/src/main/java/ua/zentix/matter/Release.java
++++ b/mod/matter/src/main/java/ua/zentix/matter/Release.java
+@@ -13,10 +13,10 @@ import java.nio.ByteBuffer;
+  *
+  * @param roofed born in a building: the ground is where the event stands, not the first floor under a cell, which may be the roof
+  * @param aside  its matter's cells give way to all other matter's ({@link Matter.Event#aside})
+- * @param old    its event began long ago ({@link Givers#FRESH}), or is a burst's that goes on
++ * @param age    how long ago its event began, s ({@link Givers#FRESH}); for ever: a burst's that goes on
+  */
+-public record Release(float x, float y, float z, Shape shape, Amounts amounts, float uneven, int seed, Dust dust, boolean roofed, boolean aside, boolean old) {
+-    public Release(float x, float y, float z, Shape shape, Amounts amounts, float uneven, int seed, Dust dust, boolean roofed) { this(x, y, z, shape, amounts, uneven, seed, dust, roofed, false, false); }
++public record Release(float x, float y, float z, Shape shape, Amounts amounts, float uneven, int seed, Dust dust, boolean roofed, boolean aside, float age) {
++    public Release(float x, float y, float z, Shape shape, Amounts amounts, float uneven, int seed, Dust dust, boolean roofed) { this(x, y, z, shape, amounts, uneven, seed, dust, roofed, false, 0); }
+ 
+     static final int BYTES = 112;
+     /** Place in it of the height over which nothing stands in its reach ({@link Touch#clear}): known when the bricks are. */
+@@ -42,14 +42,16 @@ public record Release(float x, float y, float z, Shape shape, Amounts amounts, f
+         if (blocks.rises(ax, ay, az, x, top, z)) return this;
+         double dx = x - ax, dy = top - ay, dz = z - az, len = Math.sqrt(dx * dx + dy * dy + dz * dz), way = blocks.way(ax, ay, az, x, top, z);
+         double k = Math.max(way - .5, .5 * way) / len;
+-        return new Release((float) (ax + k * dx), (float) (ay + k * dy), (float) (az + k * dz), shape, amounts, uneven, seed, dust, roofed, aside, old);
++        return new Release((float) (ax + k * dx), (float) (ay + k * dy), (float) (az + k * dz), shape, amounts, uneven, seed, dust, roofed, aside, age);
+     }
+ 
+-    Release roof() { return new Release(x, y, z, shape, amounts, uneven, seed, dust, true, aside, old); }
++    Release roof() { return new Release(x, y, z, shape, amounts, uneven, seed, dust, true, aside, age); }
+ 
+-    Release giving() { return aside ? this : new Release(x, y, z, shape, amounts, uneven, seed, dust, roofed, true, old); }
++    Release giving() { return aside ? this : new Release(x, y, z, shape, amounts, uneven, seed, dust, roofed, true, age); }
+     /** The same of an event that began long ago. */
+-    Release aged() { return old ? this : new Release(x, y, z, shape, amounts, uneven, seed, dust, roofed, aside, true); }
++    Release aged() { return aged(Float.POSITIVE_INFINITY); }
++    /** The same {@code age} s after its event began. */
++    Release aged(float age) { return new Release(x, y, z, shape, amounts, uneven, seed, dust, roofed, aside, age); }
+ 
+     /**
+      * The same with {@code more} m³ of new gas; less than nothing takes it away. A closed room has no place for gas, and a flow that cannot
+@@ -57,7 +59,7 @@ public record Release(float x, float y, float z, Shape shape, Amounts amounts, f
+      */
+     Release vented(double more) {
+         Amounts a = amounts;
+-        return new Release(x, y, z, shape, new Amounts(a.soot(), a.fine(), a.coarse(), a.mist(), a.grains(), a.heat(), a.gas() + more, a.pushX(), a.pushY(), a.pushZ(), a.outward()), uneven, seed, dust, roofed, aside, old);
++        return new Release(x, y, z, shape, new Amounts(a.soot(), a.fine(), a.coarse(), a.mist(), a.grains(), a.heat(), a.gas() + more, a.pushX(), a.pushY(), a.pushZ(), a.outward()), uneven, seed, dust, roofed, aside, age);
+     }
+ 
+     /**
+@@ -114,12 +116,12 @@ public record Release(float x, float y, float z, Shape shape, Amounts amounts, f
+      * its reach for a way to its middle.
+      */
+     static java.util.List<Release> joined(java.util.List<Release> all) {
+-        record Place(float x, float y, float z, Shape.Kind kind, double ax, double ay, double az, double radius, double inner, double height, float uneven, int seed, Dust dust, boolean roofed, boolean aside, boolean old) {}
++        record Place(float x, float y, float z, Shape.Kind kind, double ax, double ay, double az, double radius, double inner, double height, float uneven, int seed, Dust dust, boolean roofed, boolean aside, float age) {}
+         java.util.Map<Place, Release> of = new java.util.LinkedHashMap<>();
+         for (Release r : all) {
+             Shape s = r.shape; boolean even = r.uneven <= 0;      // an even one has no lumps for its seed to place
+-            of.merge(new Place(r.x, r.y, r.z, s.kind(), s.ax(), s.ay(), s.az(), s.radius(), s.inner(), s.height(), even ? 0 : r.uneven, even ? 0 : r.seed, r.dust, r.roofed, r.aside, r.old), r,
+-                    (a, b) -> new Release(a.x, a.y, a.z, a.shape, a.amounts.plus(b.amounts), a.uneven, a.seed, a.dust, a.roofed, a.aside, a.old));
++            of.merge(new Place(r.x, r.y, r.z, s.kind(), s.ax(), s.ay(), s.az(), s.radius(), s.inner(), s.height(), even ? 0 : r.uneven, even ? 0 : r.seed, r.dust, r.roofed, r.aside, r.age), r,
++                    (a, b) -> new Release(a.x, a.y, a.z, a.shape, a.amounts.plus(b.amounts), a.uneven, a.seed, a.dust, a.roofed, a.aside, a.age));
+         }
+         return of.size() == all.size() ? all : new java.util.ArrayList<>(of.values());
+     }
+@@ -130,10 +132,10 @@ public record Release(float x, float y, float z, Shape shape, Amounts amounts, f
+     Release roomier(double k) {
+         boolean column = shape.kind() == Shape.Kind.COLUMN; double by = column ? Math.sqrt(k) : Math.cbrt(k);
+         Shape s = new Shape(shape.kind(), shape.x(), shape.y(), shape.z(), shape.ax(), shape.ay(), shape.az(), by * shape.radius(), shape.inner(), by * shape.height());
+-        return new Release(x, y, z, s, amounts, uneven, seed, dust, roofed, aside, old);
++        return new Release(x, y, z, s, amounts, uneven, seed, dust, roofed, aside, age);
+     }
+ 
+-    Release times(double k) { return new Release(x, y, z, shape, amounts.times(k), uneven, seed, dust, roofed, aside, old); }
++    Release times(double k) { return new Release(x, y, z, shape, amounts.times(k), uneven, seed, dust, roofed, aside, age); }
+ 
+     /**
+      * What a step of {@code dt} s gives, born in cells {@code across} m wide in the wind {@code windX}, {@code windZ}. A hot place narrower than a cell would warm
+@@ -154,7 +156,7 @@ public record Release(float x, float y, float z, Shape shape, Amounts amounts, f
+         double foot = y + .5;
+         if (!blocks.open(this.x, foot, z, this.x, y + up, z) || !blocks.open(this.x, foot, z, this.x + x * windX / u, y + up, z + x * windZ / u)) return this;
+         return new Release(this.x, y, z, Shape.column(shape.x(), shape.y(), shape.z(), x * windX / u, up, x * windZ / u, shape.radius()),
+-                amounts.plus(Amounts.push(0, .5 * amounts.heat() * x / u, 0)), uneven, seed, dust, roofed, aside, old);
++                amounts.plus(Amounts.push(0, .5 * amounts.heat() * x / u, 0)), uneven, seed, dust, roofed, aside, age);
+     }
+ 
+     /** Farthest the shape reaches from its place: x0 y0 z0 x1 y1 z1. */
+diff --git a/mod/src/strikeLab/java/ua/zentix/matter/LabMushroom.java b/mod/src/strikeLab/java/ua/zentix/matter/LabMushroom.java
+index 59d4e45b8..7207d58b4 100644
+--- a/mod/src/strikeLab/java/ua/zentix/matter/LabMushroom.java
++++ b/mod/src/strikeLab/java/ua/zentix/matter/LabMushroom.java
+@@ -57,7 +57,7 @@ final class LabMushroom {
+         if (set.containsKey("eyes")) { String[] at = set.get("eyes").split(":"); eye = new Vec3(Double.parseDouble(at[0]), Double.parseDouble(at[1]), Double.parseDouble(at[2])); }
+         // a state keeps the origin it was made with, as the game does while there is matter, and the engine's time of its burst
+         int ox = Matter.origin(eye.x), oz = Matter.origin(eye.z); double burst = 0;
+-        if (set.containsKey("state")) { String[] kept = LabState.head(new File(set.get("state"))).scene().split("@"); if (kept.length < 2) throw new IllegalArgumentException("this state is of the lab before it ran the game's code: make it anew"); kept = kept[1].split(":"); ox = Integer.parseInt(kept[0]); oz = Integer.parseInt(kept[1]); burst = Double.parseDouble(kept[2]); }
++        if (set.containsKey("state")) { String[] kept = LabState.head(new File(set.get("state"))).scene().split("@"); if (kept.length < 2) throw new IllegalArgumentException("this state is of the lab before it ran the game's code: make it anew"); kept = kept[1].split(":"); ox = Integer.parseInt(kept[0]); oz = Integer.parseInt(kept[1]); burst = Double.parseDouble(kept[2]); burst += Double.parseDouble(System.getProperty("dbg.late", "0")); }
+         float X = (float) (x - ox), Z = (float) (z - oz);
+ 
+         for (String k : new String[]{"opens", "breaks", "apart", "last"}) if (set.containsKey(k) && !set.containsKey("quarter")) throw new IllegalArgumentException(k + "= is of a quarter=");
+@@ -67,7 +67,7 @@ final class LabMushroom {
+         e.law.stable = LabScenes.f(set, "stable", e.law.stable); e.law.rolls = LabScenes.f(set, "rolls", e.law.rolls); for (String k : new String[]{"stable", "rolls", "angle"}) if (set.containsKey(k)) System.out.println("NOT THE GAME'S: " + k + "=" + set.get(k));
+         if (set.containsKey("state")) LabState.load(e, new File(set.get("state")));
+         LabPlay play = new LabPlay(lab, eye); LabPlay.Air air = play.air; Matter matter = play.matter; MatterSettings m = air.settings; air.settings = new MatterSettings(m.bricks(), m.few(), LabScenes.f(set, "angle", m.angle()), m.budget());
+-        Aged aged = new Aged(); play.ticks = aged::tick; java.util.function.DoubleSupplier age = () -> aged.at(play.part()); air.stirred = ago -> Detonated.stirred(d, age.getAsDouble() - ago); air.wind(new Wind(d.windDir(), d.windSpeed()));
++        Aged aged = new Aged(); play.ticks = aged::tick; java.util.function.DoubleSupplier age = () -> aged.at(play.part()); air.stirred = ago -> System.getProperty("dbg.stir") != null ? Double.parseDouble(System.getProperty("dbg.stir")) : Detonated.stirred(d, age.getAsDouble() - ago); air.wind(new Wind(d.windDir(), d.windSpeed()));
+         // the burst is at 0 of the clock
+         Detonated.Given given = of.give((s, at, ground, seed, kept) -> matter.add(s, at, ground, 0, seed).wide().clock(age), () -> 1, a -> a, () -> of.sea()); if (LabScenes.f(set, "burst", 1) <= 0) { given.wave().stop(); given.cloud().stop(); if (given.fires() != null) given.fires().stop(); } play.begin(ox, oz, burst);
+         // strikes=second/weapon/dx/dz,...: they come that far from the burst, and the pictures look at the last of them from the eye
+diff --git a/mod/src/test/java/ua/zentix/matter/GiversTest.java b/mod/src/test/java/ua/zentix/matter/GiversTest.java
+index 0445f4456..241f2434a 100644
+--- a/mod/src/test/java/ua/zentix/matter/GiversTest.java
++++ b/mod/src/test/java/ua/zentix/matter/GiversTest.java
+@@ -115,4 +115,14 @@ class GiversTest {
+         for (int s = 0; s < 61; s++) { of.pass(1, 0, 0); of.add(ball(100, 2, 3, false).aged()); of.look(0, 2, 0); assertFalse(of.far(98, 2, 0, 8, 8), "the fire"); }
+         assertFalse(of.near());
+     }
++
++    /** What burns for a minute drifts with the wind and is a new cloud every few metres: it is fresh by its event's beginning, or a tank's fire by the crater held a mushroom in fine cells for two minutes. */
++    @Test
++    void aDriftingFireIsFreshByItsEventsBeginning() {
++        Givers of = new Givers(); Object wave = new Object(); of.front(wave, 5000, 0, 0, 3000, 80); of.pass(60, 0, 0);
++        for (int s = 0; s < 60; s++) { of.add(ball(5000, 2, 3, false).aged(s)); of.pass(1, 10, 0); }
++        of.pass(1, 10, 0); of.add(ball(-60, 2, 3, false)); of.look(0, 2, 0); assertTrue(of.yields());
++        for (int x = 5000; x < 5600; x += 50) assertTrue(of.far(x, 0, 0, 8, 8), "at " + x);
++        assertFalse(of.far(-62, 2, 0, 8, 8));
++    }
+ }
