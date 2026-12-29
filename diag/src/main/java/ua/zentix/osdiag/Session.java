@@ -27,6 +27,8 @@ final class Session {
     private final Path modJar;
     private final Map<String, LineWriter> writers = new ConcurrentHashMap<>();
     private final Set<String> failed = ConcurrentHashMap.newKeySet();
+    final Pulse pulse;
+    private long answered;
     private Process companion;
     private int companionStarts;
     // kept reachable for the JVM's life: the ring, and the lock by which companions see a running game
@@ -39,6 +41,14 @@ final class Session {
         this.gameDir = gameDir;
         this.dir = dir;
         this.modJar = modJar;
+        Pulse shared;
+        try {
+            shared = Pulse.shared(dir);
+        } catch (IOException | RuntimeException e) {
+            fail("watching for hangs", e);
+            shared = Pulse.alone();
+        }
+        this.pulse = shared;
     }
 
     static Session start(Path gameDir, Settings settings, Path modJar, String side, String player) throws IOException {
@@ -102,9 +112,13 @@ final class Session {
                 if (System.getenv("CI") == null && (companion == null || !companion.isAlive()) && companionStarts++ < 3) {
                     companion = startCompanion();
                 }
+                if (pulse.get(Pulse.ASKED) != answered) {
+                    Hangs.answer(dir);
+                    answered = pulse.get(Pulse.ASKED);
+                }
                 heap.check(System.currentTimeMillis()).ifPresent(this::note);
             } catch (Throwable t) {
-                fail("companion, heap histogram or writing", t);
+                fail("companion, stacks, heap histogram or writing", t);
             }
             Companion.sleep(1000);
         }

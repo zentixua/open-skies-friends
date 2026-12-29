@@ -76,6 +76,7 @@ final class ServerProbe {
         }
         lastStart = now;
         tickStart = now;
+        session.pulse.beat(Pulse.TICK);
         if (windowStart == 0) {
             windowStart = now;
         }
@@ -214,10 +215,21 @@ final class ServerProbe {
         }
     }
 
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public void onStopping(ServerStoppingEvent event) {
+        session.note("world stopping");
+        session.pulse.rest(Pulse.TICK);
+        session.pulse.beat(Pulse.STOP);
+    }
+
     /** A singleplayer world switch starts a new server: the gap between worlds is not a stall. */
     @SubscribeEvent
     public void onStopped(ServerStoppedEvent event) {
         session.note("world stop");
+        session.pulse.rest(Pulse.TICK);
+        if (!event.getServer().isDedicatedServer()) { // a dedicated one's stop ends with its process
+            session.pulse.rest(Pulse.STOP);
+        }
         lastStart = tickStart = windowStart = 0;
         count = 0;
         maxInterval = 0;

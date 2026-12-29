@@ -3,30 +3,23 @@ package ua.zentix.osdiag;
 import com.mojang.blaze3d.platform.Window;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.util.Unit;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.*;
-import net.neoforged.neoforge.client.event.sound.PlaySoundEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.opengl.GL11;
 
 import java.util.*;
-import java.util.concurrent.ConcurrentLinkedQueue;
 
 /**
  * The client: each second a line in frames.csv and every frame's time in frametimes.csv, frames over 100 ms in
- * hitches.csv, every sound asked for in sounds.csv, what the player set or opened in state.csv when it changes,
- * marks in session.log. Its own time on the render thread is a column of frames.csv.
+ * hitches.csv, what the player set or opened in state.csv when it changes, marks in session.log. Its own time on the render thread is a column of frames.csv.
  */
 final class ClientProbe {
     private static final double HITCH_MS = 100;
-
-    private record Asked(long utc, SoundInstance sound) {
-    }
 
     private final Session session;
     private final GpuTimer gpu;
@@ -36,7 +29,7 @@ final class ClientProbe {
     private long last;
     private long windowStart;
     private final Own own;
-    private final Queue<Asked> sounds = new ConcurrentLinkedQueue<>();
+    private final Sounds sounds;
     private final Map<String, String> state = new HashMap<>();
     private Screen screen;
     private boolean active;
@@ -53,7 +46,7 @@ final class ClientProbe {
         session.writer("frametimes.csv").line("utc_ms,frames_in_0.1ms,gpu_in_0.1ms");
         session.writer("hitches.csv").line("utc_ms,frame_ms,x,y,z");
         session.writer("state.csv").line("utc_ms,what,value");
-        session.writer("sounds.csv").line("utc_ms,sound,category,volume,pitch,x,y,z,distance,result");
+        this.sounds = new Sounds(session);
     }
 
     static String playerName() {
@@ -63,6 +56,7 @@ final class ClientProbe {
     static void register(Session session, IEventBus modBus) {
         ClientProbe probe = new ClientProbe(session);
         NeoForge.EVENT_BUS.register(probe);
+        NeoForge.EVENT_BUS.register(probe.sounds);
         modBus.addListener(RegisterClientReloadListenersEvent.class, e -> e.registerReloadListener(
                 (barrier, manager, prepare, reload, background, game) -> {
                     session.note("resources load");
@@ -86,6 +80,10 @@ final class ClientProbe {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void onFrame(RenderFrameEvent.Post event) {
         long now = own.start();
+        session.pulse.beat(Pulse.FRAME);
+        if (Minecraft.getInstance().isPaused()) {
+            session.pulse.rest(Pulse.TICK); // a paused world has no ticks
+        }
         gpu.end();
         own.lap("card_time");
         shots.step(now);
@@ -217,32 +215,11 @@ final class ClientProbe {
                 screen = mc.screen;
                 state("screen", screen == null ? "none" : screen.getClass().getName());
             }
-            sounds(mc);
+            sounds.tick(mc);
         } catch (Throwable t) {
             session.fail("client", t);
         }
         own.lap("sounds");
-    }
-
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public void onSound(PlaySoundEvent event) {
-        SoundInstance s = event.getSound();
-        sounds.add(new Asked(System.currentTimeMillis(), s == null ? event.getOriginalSound() : s));
-    }
-
-    /** By the end of the tick the engine has given the sound a source or refused it (silent, no source free, another mod). */
-    private void sounds(Minecraft mc) {
-        var ear = mc.gameRenderer.getMainCamera().getPosition();
-        for (Asked a = sounds.poll(); a != null; a = sounds.poll()) {
-            SoundInstance s = a.sound();
-            // a sound the engine never opened has no file and so no volume
-            boolean open = s.getSound() != null;
-            double distance = s.isRelative() ? Math.sqrt(s.getX() * s.getX() + s.getY() * s.getY() + s.getZ() * s.getZ())
-                    : Math.sqrt(ear.distanceToSqr(s.getX(), s.getY(), s.getZ()));
-            session.writer("sounds.csv").line(Stats.csv(a.utc(), s.getLocation(), s.getSource().getName(),
-                    open ? s.getVolume() : null, open ? s.getPitch() : null, s.getX(), s.getY(), s.getZ(), distance,
-                    mc.getSoundManager().isActive(s) ? "started" : "refused"));
-        }
     }
 
     @SubscribeEvent

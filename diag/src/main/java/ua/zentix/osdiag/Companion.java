@@ -28,6 +28,8 @@ public final class Companion {
     private static final int MAX_PENDING = 2;
     private static final int UNSENT_MAX = 20;
     private static final long PATIENCE_MS = 30 * 60_000;
+    /** No round of the main loop takes as long, with its requests and waits, unless the computer slept. */
+    private static final long ROUND_MAX_MS = 5 * 60_000;
 
     private Companion() {
     }
@@ -42,9 +44,15 @@ public final class Companion {
         List<FileLock> locks = new ArrayList<>(List.of(Objects.requireNonNull(lock(dir), "another companion is at work")));
         Gather gather = new Gather(gameDir, dir, server);
         Thread gathering = new Thread(() -> {
+            Thread hangs = Thread.ofPlatform().name("hangs").start(() -> watch(dir, game));
             while (alive(game)) {
                 gather.tick();
                 sleep(1000);
+            }
+            try {
+                hangs.join(); // what it writes belongs to the session
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
             }
             gather.close();
         }, "gather");
@@ -54,7 +62,14 @@ public final class Companion {
                 server || !gameRunning(base) ? settings.uploadBytesPerSecond()
                         : Math.min(settings.uploadBytesPerSecond(), alive(game) ? IN_GAME : BESIDE_GAME));
         List<Delivery> deliveries = new ArrayList<>(List.of(new Delivery(dir, http)));
-        long lastSuccess = System.currentTimeMillis();
+        // told beside its data: ended by the launcher's or the system's signal, or by its own patience. No mark: killed
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            if (!deliveries.getFirst().sent()) {
+                mark(dir, "the companion ends before all is sent");
+            }
+        }));
+        long unanswered = 0;
+        long round = System.currentTimeMillis();
         long nextClock = 0;
         long nextLook = 0;
         int failures = 0;
@@ -66,9 +81,14 @@ public final class Companion {
             if (ended && !closed) {
                 Gather.closeLate(gameDir, dir); // failed at the game's end, a full disk perhaps
             }
-            lastSuccess = ended && (failures > 0 || !closed) ? lastSuccess : now;
+            if (now - round > ROUND_MAX_MS) {
+                mark(dir, "the companion stood for " + (now - round) / 60_000 + " min: the computer slept");
+            }
+            // the time asleep is not counted: the receiver is asked again after it
+            unanswered = ended && (failures > 0 || !closed) ? unanswered + Math.min(now - round, ROUND_MAX_MS) : 0;
+            round = now;
             // sent, or no answer for long after the game's end: then the rest goes with the next run
-            if (ended && deliveries.stream().allMatch(Delivery::sent) || now - lastSuccess > PATIENCE_MS) {
+            if (ended && deliveries.stream().allMatch(Delivery::sent) || unanswered > PATIENCE_MS) {
                 break;
             }
             if (now >= nextLook) {
@@ -104,6 +124,22 @@ public final class Companion {
             }
         }
         prune(base, settings.keepSessions());
+    }
+
+    private static void watch(Path dir, ProcessHandle game) {
+        Hangs hangs = null;
+        for (long last = System.nanoTime(); alive(game); ) {
+            sleep(1000);
+            long now = System.nanoTime();
+            long since = (now - last) / 1_000_000;
+            last = now;
+            try {
+                hangs = hangs == null ? new Hangs(dir, game.pid()) : hangs;
+                hangs.look(since);
+            } catch (IOException | RuntimeException e) {
+                log("watching for hangs: " + e); // a full disk perhaps
+            }
+        }
     }
 
     /** The receiver's clock against this one's, with the way there and back: the middle of the exchange is compared. */
@@ -142,7 +178,7 @@ public final class Companion {
                     dropLargeFiles(dir);
                 }
                 deliveries.add(new Delivery(dir, http));
-                log("taking over " + dir.getFileName());
+                mark(dir, "taken over by the companion of a later run");
             }
         } catch (Throwable t) {
             log("looking for earlier sessions failed: " + t);

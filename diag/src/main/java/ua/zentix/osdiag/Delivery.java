@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.*;
+import java.util.concurrent.*;
 import java.util.function.LongSupplier;
 import java.util.stream.Stream;
 import java.util.zip.GZIPOutputStream;
@@ -211,12 +212,13 @@ final class Delivery {
             }
             try {
                 long t0 = System.nanoTime();
-                var response = CLIENT.send(request.build(), HttpResponse.BodyHandlers.ofString());
+                // the request's own limit ends with the answer's head: a line that dies after it must not hold us for ever
+                var response = CLIENT.sendAsync(request.build(), HttpResponse.BodyHandlers.ofString()).get(90, TimeUnit.SECONDS);
                 Companion.sleep(Math.max(0, body.length * 1000L / bytesPerSecond.getAsLong()
                         - (System.nanoTime() - t0) / 1_000_000));
                 return response;
-            } catch (InterruptedException e) {
-                throw new IOException(e);
+            } catch (InterruptedException | ExecutionException | TimeoutException e) {
+                throw e.getCause() instanceof IOException io ? io : new IOException(e);
             }
         }
     }
