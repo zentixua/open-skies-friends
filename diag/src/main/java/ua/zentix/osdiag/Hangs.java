@@ -4,6 +4,7 @@ import java.io.File;
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
 import java.lang.management.ThreadInfo;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -21,6 +22,10 @@ final class Hangs {
     private static final long LOOK_MAX_MS = 5000;
     private static final int FILES_MAX = 60;
     private static final String RAW = ".stacks";
+    /** Lies in the session's folder while the game is asked. */
+    private static final String ASK = ".ask";
+    /** The writer thread goes round a little slower than this looks. */
+    private static final long GAME_STANDS_MS = 3000;
 
     private static final class Watched {
         final int slot;
@@ -39,18 +44,17 @@ final class Hangs {
 
     private final Path dir;
     private final long pid;
-    private final Pulse pulse;
-    private final List<Watched> all = List.of(new Watched(Pulse.FRAME, "frame", 10_000),
+    private final Watched game = new Watched(Pulse.GAME, "game", 10_000);
+    private final List<Watched> all = List.of(game, new Watched(Pulse.FRAME, "frame", 10_000),
             new Watched(Pulse.TICK, "tick", 10_000), new Watched(Pulse.STOP, "stop", 20_000));
     private String reason = "";
     /** Since the game was asked; -1 when nothing is awaited. */
     private long waitedMs = -1;
     private int files;
 
-    Hangs(Path dir, long pid) throws IOException {
+    Hangs(Path dir, long pid) {
         this.dir = dir;
         this.pid = pid;
-        this.pulse = Pulse.shared(dir);
     }
 
     /** About once a second, with the time since the last look. */
@@ -61,8 +65,9 @@ final class Hangs {
             waitedMs = -1;
             jcmd();
         }
+        long[] pulse = Pulse.read(dir);
         for (Watched w : all) {
-            long now = pulse.get(w.slot);
+            long now = pulse[w.slot];
             if (now != w.seen || now == 0) {
                 if (w.asked > 0) {
                     Companion.mark(dir, "hang over: the " + w.what + " stood for " + w.stoodMs / 1000 + " s");
@@ -72,13 +77,16 @@ final class Hangs {
                 w.asked = 0;
                 continue;
             }
+            if (w != game && game.stoodMs > GAME_STANDS_MS) {
+                continue;
+            }
             w.stoodMs += ms;
             if (w.asked < TIMES && w.stoodMs >= w.limitMs + w.asked * AGAIN_MS && files < FILES_MAX) {
                 w.asked++;
                 files++;
-                reason = w.what;
+                reason = waitedMs >= 0 ? reason + "+" + w.what : w.what; // one answer for both
                 Companion.mark(dir, "hang: the " + w.what + " stands for " + w.stoodMs / 1000 + " s, stacks asked for");
-                pulse.ask();
+                Files.writeString(dir.resolve(ASK), "");
                 waitedMs = 0;
             }
         }
@@ -88,10 +96,17 @@ final class Hangs {
     private void take() throws IOException {
         Path raw = dir.resolve(RAW);
         if (Files.exists(raw)) {
-            keep(Files.readString(raw), Files.getLastModifiedTime(raw).toMillis());
+            long utc = Files.getLastModifiedTime(raw).toMillis();
+            String stacks = read(raw);
             Files.delete(raw);
             waitedMs = -1;
+            keep(stacks, utc);
         }
+    }
+
+    /** In whatever letters: a tool's message on Windows is not UTF-8. */
+    private static String read(Path file) throws IOException {
+        return new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
     }
 
     private void keep(String stacks, long utc) throws IOException {
@@ -109,7 +124,7 @@ final class Hangs {
                 .redirectOutput(out.toFile()).start();
         try {
             boolean ended = p.waitFor(30, TimeUnit.SECONDS);
-            String said = Files.readString(out);
+            String said = read(out);
             if (ended && p.exitValue() == 0) {
                 keep(said, System.currentTimeMillis());
             } else {
@@ -120,6 +135,13 @@ final class Hangs {
             Thread.currentThread().interrupt();
         } finally {
             p.destroyForcibly();
+        }
+    }
+
+    /** In the game's writer thread, each second. A request is answered once, also when that fails. */
+    static void answerIfAsked(Path dir) throws Exception {
+        if (Files.deleteIfExists(dir.resolve(ASK))) {
+            answer(dir);
         }
     }
 

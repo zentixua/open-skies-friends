@@ -229,6 +229,8 @@ final class ServerProbe {
         session.pulse.rest(Pulse.TICK);
         if (!event.getServer().isDedicatedServer()) { // a dedicated one's stop ends with its process
             session.pulse.rest(Pulse.STOP);
+        } else if (session.pulse.rests(Pulse.STOP)) { // a crash comes here without ServerStoppingEvent
+            session.pulse.beat(Pulse.STOP);
         }
         lastStart = tickStart = windowStart = 0;
         count = 0;

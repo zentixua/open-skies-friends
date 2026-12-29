@@ -203,7 +203,7 @@ def order(folder, fault, seconds):
 
 
 def stacks(session, what):
-    return sorted(glob.glob(os.path.join(session, "stacks", f"*-{what}.txt")))
+    return sorted(glob.glob(os.path.join(session, "stacks", f"*{what}*.txt")))
 
 
 def names_worker(files, thread):

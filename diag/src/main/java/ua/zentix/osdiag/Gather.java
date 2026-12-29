@@ -83,7 +83,7 @@ final class Gather {
                 for (Path p : list(from)) {
                     String name = p.getFileName().toString();
                     long at = Files.getLastModifiedTime(p).toMillis();
-                    if (at >= start && name.matches("crash-.*\\.txt|hs_err_pid\\d+\\.log")) {
+                    if (at >= start && at <= end + 60_000 && name.matches("crash-.*\\.txt|hs_err_pid\\d+\\.log")) {
                         Files.writeString(Files.createDirectories(dir.resolve("crash")).resolve(at + "-" + name),
                                 Clean.text(read(p)));
                     }
@@ -256,10 +256,12 @@ final class Gather {
         }
 
         private void open(Path log) throws IOException {
-            in = FileChannel.open(log);
-            in.position(Files.exists(place) ? Math.min(in.size(), Long.parseLong(Files.readString(place))) : 0);
-            clean = new Clean.Log(in.position() > 0);
             Files.createDirectories(target.getParent());
+            String at = Files.exists(place) ? Files.readString(place) : "";
+            long from = at.matches("\\d{19}") ? Long.parseLong(at) : 0; // empty: killed as it was made
+            clean = new Clean.Log(from > 0);
+            in = FileChannel.open(log);
+            in.position(Math.min(in.size(), from));
         }
 
         private void forget() throws IOException {

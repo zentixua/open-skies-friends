@@ -127,14 +127,13 @@ public final class Companion {
     }
 
     private static void watch(Path dir, ProcessHandle game) {
-        Hangs hangs = null;
+        Hangs hangs = new Hangs(dir, game == null ? 0 : game.pid());
         for (long last = System.nanoTime(); alive(game); ) {
             sleep(1000);
             long now = System.nanoTime();
             long since = (now - last) / 1_000_000;
             last = now;
             try {
-                hangs = hangs == null ? new Hangs(dir, game.pid()) : hangs;
                 hangs.look(since);
             } catch (IOException | RuntimeException e) {
                 log("watching for hangs: " + e); // a full disk perhaps
