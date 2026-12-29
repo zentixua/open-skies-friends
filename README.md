@@ -97,7 +97,7 @@ cd pack && packwiz mr export      # → Open Skies-<версия>.mrpack
 | клавиши | Default Options (+ Balm): раскладка сборки (ниже) |
 | замер производительности | spark: на сервере `/spark tps`, `/spark health`, `/spark profiler` (операторы), у себя в клиенте — `/sparkc` |
 | ведущий | Almighty (мост ведущего, ниже; у игрока — только голос ведущему) |
-| только на сервере | ServerCore (производительность сервера, ниже) |
+| только на сервере | ServerCore (производительность сервера, ниже), Neo-Ledger (журнал изменений мира: ведущий отвечает, кто и что сломал или поставил; берётся ровно тот файл, что проверен с Almighty, под номером 1.3.5 их несколько) |
 | отладка | Open Skies Diagnostics (наш, у игроков и на сервере): запись каждой игры для поиска тормозов и ошибок, после игры уходит на наш сервер (ниже) |
 
 LAN Server Properties — временно, чтобы в мир хоста мог зайти игрок без входа в аккаунт Microsoft; уберём по слову
@@ -352,6 +352,7 @@ Default Options — только у игроков. Его библиотека 
 
 | версия | мод | что изменилось |
 |---|---|---|
+| 0.4.1 | 4.0.0-dev+5e6b1c7a86 | Almighty 1.0.0-alpha.5 (ведущий и голос ему). На сервере новый мод Neo-Ledger: журнал изменений мира, по нему ведущий отвечает, кто и что сломал или поставил. Almighty нужен и игре, и серверу: серверу — после перезапуска. |
 | 0.4.0 | 4.0.0-dev+5e6b1c7a86 | Тестовая сборка Incoming 4.0.0 для игры с друзьями, вместе с ней два наших новых мода: Zentix Explosions (обычные взрывы, TNT) и Zentix Fires (обычный огонь). Burnt убран: огонь теперь ведёт Zentix Fires, обгоревшие блоки Burnt из старых миров исчезнут. NeoForge 21.1.269 (packwiz-installer спросит, обновить ли его, — согласиться). Обновлены моды: Sable 2.0.7, Sodium 0.8.15, Sodium Extra 0.9.7, Reese's Sodium Options 2.2.9, Roxy 0.5.1, Immersive Aircraft 1.8.0, Moonlight Lib 3.9.12, MakeUp Ultra Fast 9.6c. Моды нужны и игре, и серверу: серверу — после перезапуска. |
 | 0.3.37 | 3.15.2 | Обновлены моды: Contraption Lights (Bi-directional Coloured Dynamic Lights) 1.6.3, Create Deco 2.2.0, Create: Dragons Plus 1.11.10, Euphoria Patches 1.11.8-r5.10.1-neoforge, ImmediatelyFast 1.6.16+1.21.1-neoforge, Kotlin for Forge 5.14.0, ModernFix 5.29.2+mc1.21.1, Moonlight Lib 1.21.1-3.9.9, Sophisticated Backpacks 1.21.1-3.26.28.2310, Sophisticated Core 1.21.1-1.5.55.2561, Sophisticated Storage 1.21.1-1.6.32.2295, Vista 1.21.1-7.1.7. Обновление автоматическое. |
 | 0.3.36 | 3.15.2 | Обновлены моды: AmbientSounds 6.4.1, Flashback Neoforge Fixed 1.0.27, Lootr 1.21.1-1.11.38.128, MezzConfig 0.7.6, Sophisticated Core 1.21.1-1.5.52.2544, Sophisticated Storage 1.21.1-1.6.31.2284, Vista 1.21.1-7.0.0, BSL Shaders 10.1.10, Solas Shader 3.10. Обновление автоматическое. |
