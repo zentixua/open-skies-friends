@@ -292,6 +292,11 @@ hash = "b6d982f9208fd33ddfb0b3b0e03515d067b8dc2dbd2488676d8806fb51b4be7e"
 metafile = true
 
 [[files]]
+file = "mods/incoming.pw.toml"
+hash = "562a9e4f7a5d8a2c07a235e52dc1b26f3a22e8689a96da3d7302c0db6d2fb48d"
+metafile = true
+
+[[files]]
 file = "mods/iris.pw.toml"
 hash = "db1c1e6382878b78e994dba1b9026935f8d1c5ca685c89d2437858e0a0dcab58"
 metafile = true
@@ -589,6 +594,16 @@ metafile = true
 [[files]]
 file = "mods/yungs-extras.pw.toml"
 hash = "cfb7ce4c2b00cedd2e61f7d345b824d6bcc1471021668d2319ee2e4079108639"
+metafile = true
+
+[[files]]
+file = "mods/zentix-explosions.pw.toml"
+hash = "43d8c8fba1095d9fa60d6e34b13c7aea7a44d67346d08333414b2030c1ccf497"
+metafile = true
+
+[[files]]
+file = "mods/zentix-fires.pw.toml"
+hash = "5f66dd9c35367b32b8dbf9ba3a0ef524d130201a1eb7960058b2b57c81d60793"
 metafile = true
 
 [[files]]
