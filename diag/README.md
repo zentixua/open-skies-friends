@@ -19,17 +19,18 @@ means all of it has arrived. **All times are UTC milliseconds of the computer th
 | File | Content |
 |---|---|
 | `info.txt` | start, side, Java, system, memory flags, mods with versions |
-| `session.log` | marks, `<utc_ms> <what>`: start, exit, join, leave, dimension, teleport (over 32 blocks in a tick), death, window focused/unfocused/minimised/hidden, resources and datapacks loading and loaded, commands of operators, heap histograms |
+| `session.log` | marks, `<utc_ms> <what>`: start, exit, join, leave, dimension, teleport (over 32 blocks in a tick), death, window focused/unfocused/minimised/hidden, resources and datapacks loading and loaded, commands of operators, heap histograms; one line with the reason for each source that does not work on this computer (`no gpu.csv: …`, `pictures left out …`) |
 | `clock.csv` | every 10 s: `receiver_minus_here_ms` (add it to this session's times to get the receiver's clock), `round_trip_ms` (the error is at most half of it) |
-| `frames.csv` | client, each second: frames, frame time p50, p95, p99, max; position, dimension, `yaw`, `pitch`; particles, entities, Java heap; the card's time per frame `gpu_p50_ms`, `gpu_max_ms`; free video memory; `sound_sources` in use/limit, short + streamed; `own_max_ms`, `own_sum_ms`: what this mod took from the render thread |
+| `frames.csv` | client, each second: frames, frame time p50, p95, p99, max; position, dimension, `yaw`, `pitch`; particles, entities, Java heap; the card's time per frame `gpu_p50_ms`, `gpu_max_ms`; free video memory; `sound_sources` in use/limit, short + streamed; `own_max_ms`, `own_sum_ms`: what this mod took from the render thread; `own_parts_max/cpu_ms`: its parts, the dearest first, `part=longest in a frame/of that on the processor`: much of the first and little of the second is waiting (for the card, or for a free processor). On Windows the second is counted in steps of 16 ms |
 | `frametimes.csv` | each second: the length of every frame, and the card's time for every frame (up to 16 frames later), both in 0.1 ms |
 | `hitches.csv` | frames over 100 ms and the camera's place |
 | `state.csv` | client, when it changes: open screen's class, window (focus, size), FPS limit in force and set, V-Sync, render distance, camera (and paused), game mode, what is ridden, interface hidden; card and driver |
 | `sounds.csv` | every sound asked for: id, category, its volume (before the category's slider) and pitch, position, distance to the camera, `started` or `refused` (silent, no free source, stopped by a mod) |
 | `shots/<utc_ms>.jpg` | the world 640 px wide, every 5 s and after a frame over 250 ms, taken before the interface is drawn |
-| `gpu.csv` | NVIDIA, each second: load, video memory, clocks (MHz), temperature, power (W), state |
+| `gpu.csv` | NVIDIA, each second: load, video memory, clocks (MHz), temperature, power (W), state; from `nvidia-smi`, without it from the driver's library (NVML, as in Flatpak) in a process of its own |
 | `amdgpu.csv` | AMD on Linux, each second, in the driver's units (bytes, Hz, 0.001 °C, µW) |
-| `ticks.csv` | server, also the one inside a client: ticks, tick time p50, p95, max, the longest gap between tick starts, players, chunks; per dimension mean/longest tick; `own_max_ms`; `dropped_items` |
+| `intelgpu.csv` | Intel on Linux, each second: actual, requested and highest frequency; `idle_ms`, a counter: 1 - its growth / the time between rows is the load |
+| `ticks.csv` | server, also the one inside a client: ticks, tick time p50, p95, max, the longest gap between tick starts, players, chunks; per dimension mean/longest tick; `own_max_ms`; `dropped_items`; `own_parts_max/cpu_ms` as in `frames.csv` |
 | `players.csv` | server, each second and player: place, view, ping, game mode, vehicle |
 | `world.csv` | server, every 10 s and dimension: chunks, ticking block entities, time, weather, entities by type, the ten densest chunks `x:z=count` |
 | `logs/latest.log`, `logs/debug.log` | without chat, the time at the front in UTC milliseconds |
@@ -71,5 +72,6 @@ xvfb-run -a -s "-screen 0 1280x720x24" python3 check_play.py        # the whole 
 
 `check_play.py` prints the price from `own_*` columns: the time every handler of this mod took, summed per frame. The
 same columns stand in every recording, so the price on a player's card is read from his own session:
-`awk -F, 'NR>1 && $7==1 {n++; s+=$NF; if ($(NF-1)>2) o++} END {print s/n/10 " % of the time; seconds with a frame over 2 ms: " o+0 " of " n}' $C/frames.csv`.
-Pictures that cost the render thread over 2 ms three times come half as often, with a mark in `session.log`.
+`awk -F, 'NR>1 && $7==1 {n++; s+=$22; if ($21>2) o++} END {print s/n/10 " % of the time; seconds with a frame over 2 ms: " o+0 " of " n}' $C/frames.csv`.
+A part that can be left out (`pictures`, `card_time`, `video_memory`) and takes over 2 ms in three frames within a minute
+is left out for 1 minute, the next times for 4, 16, 64, with a mark in `session.log` (`Own`).

@@ -7,7 +7,8 @@ only this mod, and the receiver, all on this machine. About 8 minutes; downloads
 Between the mod and the receiver stands a proxy that can go away or cut connections in the middle. Shown: the data grows
 at the receiver during the game; a receiver that is away and cut uploads lose nothing; after kill -9 of the client all of
 it arrives without another start; a relaunch at once does not stop the first session's sending; a zip of version 1.0.2 is
-taken; chat, addresses and the home folder's name are nowhere in what arrived; what the mod costs and how much it writes.
+taken; chat, addresses and the home folder's name are nowhere in what arrived; the card's numbers without nvidia-smi, with
+a crash in the driver's library, and the reason where there are none; what each part of the mod costs and how much it writes.
 """
 import argparse
 import csv
@@ -128,7 +129,8 @@ def server(work, proxy, jar):
     return p, log, port
 
 
-def client(work, proxy, jar, port):
+def client(work, proxy, jar, port, nvml=None):
+    """nvml: the folder of a stand-in for NVIDIA's library. nvidia-smi is never found: the client's PATH is empty."""
     _, _, neo = boot.pack_versions()
     folder = os.path.join(work, "client")
     if not os.path.isdir(folder):
@@ -142,7 +144,21 @@ def client(work, proxy, jar, port):
     out = open(os.path.join(work, "client.log"), "a")
     # OpenAL's device without sound: the sound engine works on a machine without a sound card
     return subprocess.Popen(argv, cwd=folder, stdout=out, stderr=out, start_new_session=True,
-                            env={**os.environ, "ALSOFT_DRIVERS": "null"})
+                            env={**os.environ, "ALSOFT_DRIVERS": "null", "PATH": os.path.join(work, "no-tools"),
+                                 **({"LD_LIBRARY_PATH": nvml} if nvml else {})})
+
+
+def fake_nvml(work, *flags):
+    folder = os.path.join(work, "nvml" + "".join(flags))
+    os.makedirs(folder)
+    subprocess.run(["cc", "-shared", "-fPIC", *flags, "-o", os.path.join(folder, "libnvidia-ml.so.1"),
+                    os.path.join(HERE, "fake_nvml.c")], check=True)
+    return folder
+
+
+def text(*path):
+    with open(os.path.join(*path), errors="replace") as f:
+        return f.read()
 
 
 def sessions(root, side):
@@ -256,22 +272,31 @@ def main():
         with open(os.path.join(there, "end.txt")) as f:
             check("killed" in f.read(), "end.txt says killed")
 
-        # 4. killed with much unsent, relaunched at once
-        playing = client(work, proxy, jar, game_port)
+        marks = text(there, "session.log")
+        check("no gpu.csv: nvidia-smi: Cannot run" in marks and "; NVML: " in marks, "session.log says why there is no gpu.csv")
+        check(re.search(r"intelgpu\.csv|/sys/class/drm", marks), "and what Linux offers of the card")
+
+        # 4. killed with much unsent, relaunched at once; the card is read from the driver's library
+        playing = client(work, proxy, jar, game_port, fake_nvml(work))
         second = join(work, log, [first])
         there2 = os.path.join(inbox, os.path.basename(second))
         proxy.mode = "away"
         time.sleep(40)
         os.kill(game_pid(second), signal.SIGKILL)
-        playing = client(work, proxy, jar, game_port)
+        playing = client(work, proxy, jar, game_port, fake_nvml(work, "-DCRASH"))
         proxy.mode = "pass"
         check(wait(150, lambda: os.path.exists(os.path.join(there2, "finished"))), "a relaunch at once did not stop the sending")
+        check("gpu.csv from NVML (nvidia-smi: Cannot run" in text(there2, "session.log"), "without nvidia-smi: gpu.csv from NVML")
+        check(sum(r["memory.used"] == "1234" and r["power.draw"] == "45.23" for r in rows(there2, "gpu.csv")) > 20, "a row each second")
         third = join(work, log, [first, second])
         boot.console(srv, f"kill {PLAYER}")
         time.sleep(15)
         os.kill(game_pid(third), signal.SIGTERM)
         there3 = os.path.join(inbox, os.path.basename(third))
         check(wait(120, lambda: os.path.exists(os.path.join(there3, "finished"))), "the third session arrived")
+
+        check(re.search("gpu.csv ends: .*NVML: .*exit code", text(there3, "session.log")), "a crash in the driver's library is told")
+        check("clean" in text(there3, "end.txt") and not os.path.isdir(os.path.join(there3, "crash")), "and is none of the game")
 
         # 5. the server ends
         boot.stop_server(srv, os.path.join(work, "server"), log, 120)
@@ -318,6 +343,15 @@ def cost(c, s):
           f"{statistics.median(int(r['frames']) for r in frames)} FPS")
     ticks = [float(r["own_max_ms"]) for r in rows(s, "ticks.csv")][10:]
     print(f"server: the longest own time in a tick: median second {statistics.median(ticks):.2f} ms, worst {max(ticks):.2f} ms")
+    for name, table in (("client", [r for r in rows(c, "frames.csv") if r["in_world"] == "1"]), ("server", rows(s, "ticks.csv"))):
+        parts = {}
+        for i, r in enumerate(table):
+            for part in r["own_parts_max/cpu_ms"].split():
+                what, value = part.split("=")
+                parts.setdefault(what, []).append((float(value.split("/")[0]), value, i))
+        print(f"{name}: the longest of each part, on the clock/on the processor in ms, in {len(table)} s; after the first 10 s")
+        for what, v in sorted(parts.items(), key=lambda x: -max(x[1])[0]):
+            print(f"  {what:14}{max(v)[1]:>14}{max([x for x in v if x[2] >= 10], default=(0, '-'))[1]:>14}")
     for name, folder, table in (("client", c, "frames.csv"), ("server", s, "ticks.csv")):
         r = rows(folder, table)
         hours = (int(r[-1]["utc_ms"]) - int(r[0]["utc_ms"])) / 3.6e6
