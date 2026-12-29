@@ -42,7 +42,7 @@ hash = "63ba7034fdf1f45f1b40798d3212f8d838f7c299fbe5795075fbafe1e2265192"
 
 [[files]]
 file = "config/sound_physics_remastered/sound_rates.properties"
-hash = "ea331219e42db3e87b5f9d16796037075c44ad6e9af323ddd3364b5e9ed8a48c"
+hash = "86bde84f721e152b4efdeca2a38bd3ab23cad7b98375fc162a453d7d2e0cd174"
 
 [[files]]
 file = "config/subtle_effects/general.toml"
@@ -293,7 +293,7 @@ metafile = true
 
 [[files]]
 file = "mods/incoming.pw.toml"
-hash = "cdbaa9bbe8446b9c8c98503aa0517c346a4ebae84ea7c0c2251b061bfff508b1"
+hash = "00200c76e945678c19fce2b8046888bb6ffcc277e0a1ec5eace90f6134faa538"
 metafile = true
 
 [[files]]
@@ -603,12 +603,12 @@ metafile = true
 
 [[files]]
 file = "mods/zentix-explosions.pw.toml"
-hash = "ff67448d646244feba170af17fa938eba2fe7e8442cfc46abe03fcb7956ebaff"
+hash = "d0bef6af6bb79fc04e367754f8ccfc3cbbab241f7abcf4fbe370136df3e14c51"
 metafile = true
 
 [[files]]
 file = "mods/zentix-fires.pw.toml"
-hash = "ba7c1874413903cfc07b2a8e193ad4852589f2033c6fe5f4789efec49d4200b4"
+hash = "6317d07c6d35c968108aa69ca97285b333b6ebdf99cce9926d3cafec06696ea1"
 metafile = true
 
 [[files]]
