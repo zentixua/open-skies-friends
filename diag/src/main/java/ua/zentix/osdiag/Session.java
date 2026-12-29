@@ -6,16 +6,13 @@ import net.neoforged.fml.ModList;
 import java.io.File;
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
-import java.nio.channels.FileChannel;
-import java.nio.channels.FileLock;
+import java.nio.channels.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
-import java.time.ZoneOffset;
-import java.time.ZonedDateTime;
+import java.time.*;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.*;
 
 /**
  * One game run: its folder under osdiag/ with the JFR ring, the GC and safepoint log and the probes' files. The game
@@ -27,7 +24,6 @@ final class Session {
     private final Path gameDir;
     private final Path dir;
     private final Path modJar;
-    private final boolean uploads;
     private final Map<String, LineWriter> writers = new ConcurrentHashMap<>();
     private final Set<String> failed = ConcurrentHashMap.newKeySet();
     private Process companion;
@@ -38,11 +34,10 @@ final class Session {
     @SuppressWarnings("unused")
     private FileLock gameLock;
 
-    private Session(Path gameDir, Path dir, Settings settings, Path modJar) {
+    private Session(Path gameDir, Path dir, Path modJar) {
         this.gameDir = gameDir;
         this.dir = dir;
         this.modJar = modJar;
-        this.uploads = !settings.uploadUrl().isEmpty() && System.getenv("CI") == null;
     }
 
     static Session start(Path gameDir, Settings settings, Path modJar, String side, String player) throws IOException {
@@ -52,13 +47,13 @@ final class Session {
                 + (player.matches("[A-Za-z0-9_]{1,16}") ? "-" + player : "")
                 + String.format(Locale.ROOT, "-%08x", ThreadLocalRandom.current().nextInt());
         Path dir = Files.createDirectories(base.resolve(name));
-        Session s = new Session(gameDir, dir, settings, modJar);
+        Session s = new Session(gameDir, dir, modJar);
         FileChannel lock = FileChannel.open(base.resolve(Companion.GAME_LOCK), StandardOpenOption.CREATE,
                 StandardOpenOption.WRITE);
         s.gameLock = lock.tryLock();
         s.writeInfo(side);
         try {
-            s.recording = Jfr.start(dir.resolve("jfr"), settings.jfrMaxMb() << 20, s::fail);
+            s.recording = Jfr.start(dir.resolve("jfr"), settings.jfrMaxMb() << 20);
         } catch (Throwable t) {
             s.fail("jfr", t);
         }
@@ -77,18 +72,16 @@ final class Session {
     }
 
     private void writeInfo(String side) throws IOException {
-        var rt = Runtime.getRuntime();
-        var os = ManagementFactory.getOperatingSystemMXBean();
-        StringBuilder b = new StringBuilder();
-        b.append("start_utc_ms=").append(System.currentTimeMillis()).append('\n');
-        b.append("pid=").append(ProcessHandle.current().pid()).append('\n');
-        b.append("side=").append(side).append('\n');
-        b.append("java=").append(System.getProperty("java.vendor")).append(' ')
-                .append(System.getProperty("java.runtime.version")).append('\n');
-        b.append("os=").append(os.getName()).append(' ').append(os.getVersion()).append(' ').append(os.getArch())
-                .append('\n');
-        b.append("cpus=").append(rt.availableProcessors()).append('\n');
-        b.append("max_heap_mb=").append(rt.maxMemory() >> 20).append('\n');
+        StringBuilder b = new StringBuilder(String.format(Locale.ROOT, """
+                start_utc_ms=%d
+                pid=%d
+                side=%s
+                java=%s %s
+                os=%s %s %s
+                max_heap_mb=%d
+                """, System.currentTimeMillis(), ProcessHandle.current().pid(), side, System.getProperty("java.vendor"),
+                System.getProperty("java.runtime.version"), System.getProperty("os.name"), System.getProperty("os.version"),
+                System.getProperty("os.arch"), Runtime.getRuntime().maxMemory() >> 20));
         // memory and GC flags only: other arguments can carry paths and -D values
         b.append("jvm_flags=").append(Clean.line(String.join(" ", ManagementFactory.getRuntimeMXBean()
                 .getInputArguments().stream().filter(a -> a.startsWith("-X")).toList()))).append('\n');
@@ -103,14 +96,14 @@ final class Session {
     private void writeLoop() {
         HeapWatch heap = new HeapWatch(dir);
         while (true) {
-            writers.values().forEach(LineWriter::flush);
             try {
-                if (uploads && (companion == null || !companion.isAlive()) && companionStarts++ < 3) {
+                writers.values().forEach(LineWriter::flush);
+                if (System.getenv("CI") == null && (companion == null || !companion.isAlive()) && companionStarts++ < 3) {
                     companion = startCompanion();
                 }
                 heap.check(System.currentTimeMillis()).ifPresent(this::note);
             } catch (Throwable t) {
-                fail("companion or heap histogram", t);
+                fail("companion, heap histogram or writing", t);
             }
             Companion.sleep(1000);
         }
@@ -187,9 +180,6 @@ final class Session {
         private void flush() {
             String out;
             synchronized (this) {
-                if (lines.isEmpty()) {
-                    return;
-                }
                 out = lines.toString();
                 lines.setLength(0);
             }

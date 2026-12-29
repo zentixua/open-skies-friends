@@ -19,6 +19,7 @@ at least KEEP_DAYS go; only folders this program made (they hold .receiver) are 
 """
 import argparse
 import collections
+import contextlib
 import datetime
 import hmac
 import http.server
@@ -39,7 +40,7 @@ TOTAL = 100 * GIB           # the whole inbox
 DISK_FREE = 100 * GIB       # always left on the disk
 KEEP_DAYS = 60
 CONNECTIONS, SENDER_CONNECTIONS = 48, 12
-UPLOADS, ZIPS = 6, 3        # bodies read at once
+UPLOADS, ZIPS, SENDER_UPLOADS = 8, 4, 2        # bodies read at once
 IDLE_S = 60
 SLOWEST = 16 << 10          # bytes a second: a body that trickles in slower is dropped
 # What a new session and a new file count against the sender's day, so that empty ones can't be made without end
@@ -257,7 +258,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             raise Refused(400, "no offset")
         if path == FINISHED:
             raise Refused(400, "no such name")
-        with self.server.uploads:
+        with self.server.uploads.of(self.client_address[0]):
             body = b"".join(self.body(n))
         if self.headers.get("Content-Encoding") == "gzip":
             z = zlib.decompressobj(31)
@@ -319,7 +320,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         target = os.path.join(store.day(), name)
         part = f"{target}.{threading.get_ident()}.part"
         try:
-            with self.server.zips, open(part, "xb") as f:
+            with self.server.zips.of(self.client_address[0]), open(part, "xb") as f:
                 for b in self.body(n):
                     f.write(b)
             for i in range(100):               # an upload never replaces what is here
@@ -345,17 +346,25 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
 
 class Uploads:
-    """A few bodies at once; the rest is told to come back."""
+    """A few bodies at once, of one address only SENDER_UPLOADS; the rest is told to come back."""
 
     def __init__(self, n):
-        self.free = threading.Semaphore(n)
+        self.n, self.busy, self.changed = n, collections.Counter(), threading.Condition()
 
-    def __enter__(self):
-        if not self.free.acquire(timeout=10):
-            raise Refused(503, "busy")
-
-    def __exit__(self, *exc):
-        self.free.release()
+    @contextlib.contextmanager
+    def of(self, sender):
+        with self.changed:
+            if not self.changed.wait_for(
+                    lambda: self.busy.total() < self.n and self.busy[sender] < SENDER_UPLOADS, timeout=10):
+                raise Refused(503, "busy")
+            self.busy[sender] += 1
+        try:
+            yield
+        finally:
+            with self.changed:
+                self.busy[sender] -= 1
+                self.busy += collections.Counter()   # drops zeros
+                self.changed.notify_all()
 
 
 class Server(http.server.ThreadingHTTPServer):

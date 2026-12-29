@@ -1,8 +1,6 @@
 package ua.zentix.osdiag;
 
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.UncheckedIOException;
+import java.io.*;
 import java.net.URI;
 import java.net.http.*;
 import java.nio.ByteBuffer;
@@ -23,7 +21,7 @@ import java.util.zip.GZIPOutputStream;
 final class Delivery {
     static final String CLOSED = ".closed";
     static final String SENT = ".sent";
-    private static final long TEXT_EVERY_MS = 10_000;
+    private static final long PASS_MS = 10_000;
     /** In place of a size: the receiver will not take this file. */
     private static final long REFUSED = Long.MAX_VALUE;
     /** JFR stops here, below the receiver's limit for a session: a server up for days still delivers its text. */
@@ -34,7 +32,10 @@ final class Delivery {
     private final Http http;
     private final String name;
     private Map<String, Long> have;
-    private long nextText;
+    /** Files still to go in this pass, when the next one starts, and whether this one found nothing left of all. */
+    private List<Path> pass = List.of();
+    private long nextPass;
+    private boolean last;
 
     Delivery(Path dir, Http http) {
         this.dir = dir;
@@ -60,18 +61,23 @@ final class Delivery {
             }
             boolean closed = Files.exists(dir.resolve(CLOSED));
             long now = System.currentTimeMillis();
-            boolean text = closed || now >= nextText;
-            for (Path file : files(closed, text)) {
-                if (rank(file) > 0 && text) {
-                    nextText = now + TEXT_EVERY_MS; // all text has gone
+            if (now >= nextPass || closed && pass.isEmpty()) {
+                nextPass = now + PASS_MS;
+                pass = files();
+                last = closed;
+            }
+            while (!pass.isEmpty()) {
+                int sent = sendPiece(pass.getFirst(), closed);
+                if (sent < http.piece()) {
+                    pass.removeFirst(); // to its end; what it grew meanwhile goes with the next pass
                 }
-                if (sendPiece(file)) {
+                if (sent > 0) {
+                    last = false;
                     return true;
                 }
             }
-            if (!closed) {
-                nextText = text ? now + TEXT_EVERY_MS : nextText;
-                return false;
+            if (!closed || !last) {
+                return closed;
             }
             var r = http.send("POST", "/finish/" + name, new byte[0]);
             if (r.statusCode() != 404) { // 404: the session has nothing at the receiver, as every file was refused
@@ -100,8 +106,8 @@ final class Delivery {
         have = sizes;
     }
 
-    /** What may go now: text first, then pictures, then JFR chunks, of which a running game still writes the newest. */
-    private List<Path> files(boolean closed, boolean text) throws IOException {
+    /** Text first, then pictures, then JFR chunks. */
+    private List<Path> files() throws IOException {
         List<Path> all = new ArrayList<>();
         try (Stream<Path> s = Files.walk(dir)) {
             s.filter(p -> !p.getFileName().toString().startsWith(".") && Files.isRegularFile(p)).forEach(all::add);
@@ -109,12 +115,9 @@ final class Delivery {
             throw e.getCause(); // a file went away under the walk (the ring's oldest chunk): later once more
         }
         all.sort(Comparator.comparingInt((Path p) -> rank(p)).thenComparing(Comparator.naturalOrder()));
-        if (!closed && !all.isEmpty() && rank(all.getLast()) == 2) {
-            all.removeLast();
-        }
         long jfr = have.entrySet().stream().filter(e -> e.getKey().endsWith(".jfr")).mapToLong(Map.Entry::getValue)
                 .filter(n -> n != REFUSED).sum();
-        all.removeIf(p -> rank(p) == 0 && !text || rank(p) == 2 && jfr > JFR_MAX);
+        all.removeIf(p -> rank(p) == 2 && jfr > JFR_MAX);
         return all;
     }
 
@@ -123,7 +126,8 @@ final class Delivery {
         return n.endsWith(".jfr") ? 2 : n.endsWith(".jpg") ? 1 : 0;
     }
 
-    private boolean sendPiece(Path file) throws IOException {
+    /** How many bytes went; a whole piece also when the same file is to be asked again. */
+    private int sendPiece(Path file, boolean closed) throws IOException {
         String path = dir.relativize(file).toString().replace('\\', '/');
         long offset = have.getOrDefault(path, -1L);
         byte[] piece;
@@ -133,12 +137,15 @@ final class Delivery {
                 if (rank(file) == 1) {
                     Files.delete(file); // arrived whole; pictures are not kept here
                 }
-                return false;
+                return 0;
+            }
+            if (offset <= 0 && rank(file) == 2 && !closed && !Jfr.complete(file)) {
+                return 0;
             }
             offset = Math.max(0, offset);
             piece = read(file, offset, (int) Math.min(http.piece(), size - offset));
         } catch (IOException e) {
-            return false; // gone (the ring's oldest chunk) or not readable now: it must not hold up the others
+            return 0; // gone (the ring's oldest chunk) or not readable now: it must not hold up the others
         }
         ByteArrayOutputStream zipped = new ByteArrayOutputStream(piece.length);
         try (GZIPOutputStream gz = new GZIPOutputStream(zipped)) {
@@ -149,15 +156,15 @@ final class Delivery {
         if (r.statusCode() == 400 || r.statusCode() == 413) {
             have.put(path, REFUSED);
             Companion.log(name + "/" + path + " refused: HTTP " + r.statusCode());
-            return true;
+            return http.piece();
         }
         if (r.statusCode() == 409) { // an earlier piece arrived though its answer did not
             have.put(path, r.headers().firstValueAsLong("X-Size").orElseThrow(() -> new IOException("no X-Size")));
-            return true;
+            return http.piece();
         }
         check(r);
         have.put(path, offset + piece.length);
-        return true;
+        return piece.length;
     }
 
     /** A piece of a file; in a JFR file the home folder's name is masked, also where a piece's edge cuts it. */
@@ -187,18 +194,9 @@ final class Delivery {
     }
 
     /** Requests to the receiver at the allowed rate. */
-    static final class Http {
-        private final HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1)
+    record Http(String url, String key, LongSupplier bytesPerSecond) {
+        private static final HttpClient CLIENT = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1)
                 .connectTimeout(Duration.ofSeconds(20)).build();
-        private final String url;
-        private final String key;
-        private final LongSupplier bytesPerSecond;
-
-        Http(String url, String key, LongSupplier bytesPerSecond) {
-            this.url = url;
-            this.key = key;
-            this.bytesPerSecond = bytesPerSecond;
-        }
 
         /** Beside a game a quarter of a second's share at a time, so no piece takes the line for a moment that is felt. */
         int piece() {
@@ -213,7 +211,7 @@ final class Delivery {
             }
             try {
                 long t0 = System.nanoTime();
-                var response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());
+                var response = CLIENT.send(request.build(), HttpResponse.BodyHandlers.ofString());
                 Companion.sleep(Math.max(0, body.length * 1000L / bytesPerSecond.getAsLong()
                         - (System.nanoTime() - t0) / 1_000_000));
                 return response;

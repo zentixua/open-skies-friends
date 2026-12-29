@@ -20,6 +20,7 @@ import java.util.stream.Stream;
 final class Gather {
     private static final long SETTINGS_EVERY_MS = 10_000;
     private static final long SETTINGS_MAX = 64 << 10;
+    private static final long LOG_MAX = 256 << 20; // a log that runs wild
     private static final int PICTURES_MAX = 4000; // unsent ones on this disk: 5 hours, about 150 MB
     /** A settings file or folder is taken when its name, letters and digits only, starts with one of these. */
     private static final List<String> MODS = List.of("incoming", "zentix", "almighty", "create", "aero", "simulated",
@@ -85,8 +86,8 @@ final class Gather {
                 }
             }
         });
+        guarded("last chunk", () -> endChunk(dir));
         guarded("end", () -> {
-            endChunk(dir);
             String how = Files.isDirectory(dir.resolve("crash")) ? "crashed"
                     : Files.exists(dir.resolve(Companion.EXITED)) ? "clean" : "killed";
             Files.writeString(dir.resolve("end.txt"), System.currentTimeMillis() + " " + how + "\n");
@@ -129,13 +130,13 @@ final class Gather {
                 continue;
             }
             String text = Clean.text(read(file));
-            String before = settings.put(file, text);
-            if (text.equals(before)) {
+            if (text.equals(settings.put(file, text))) {
                 continue;
             }
             String name = (file.startsWith(world) ? "serverconfig/" + world.relativize(file) : gameDir.relativize(file).toString())
                     .replace('\\', '/').replaceAll("[^A-Za-z0-9._+/-]", "_").replaceAll("(^|/)[.+-]", "$1_");
-            Path to = dir.resolve("settings").resolve(before == null ? name : name + "." + System.currentTimeMillis());
+            Path to = dir.resolve("settings").resolve(name);
+            to = Files.exists(to) ? Path.of(to + "." + System.currentTimeMillis()) : to;
             Files.createDirectories(to.getParent());
             Files.writeString(to, text);
         }
@@ -218,7 +219,7 @@ final class Gather {
     private static void guarded(String part, Part p) {
         try {
             p.run();
-        } catch (Exception e) {
+        } catch (Throwable e) {
             if (FAILED.add(part)) {
                 Companion.log(part + " failed: " + e);
             }
@@ -231,11 +232,14 @@ final class Gather {
         private final Path target;
         private final Clean.Log clean = new Clean.Log();
         private FileChannel in;
+        /** A companion started anew within a game goes on from here instead of copying the log twice. */
+        private boolean skip;
         private byte[] rest = new byte[0];
 
         Tail(Path source, Path target) {
             this.source = source;
             this.target = target;
+            this.skip = Files.exists(target);
         }
 
         /** The open file is read to its end even after it was renamed; a shorter one of its name is the next one. */
@@ -245,6 +249,8 @@ final class Gather {
                     return;
                 }
                 in = FileChannel.open(source);
+                in.position(skip ? in.size() : 0);
+                skip = false;
                 Files.createDirectories(target.getParent());
             }
             ByteBuffer buffer = ByteBuffer.allocate(1 << 20);
@@ -258,7 +264,9 @@ final class Gather {
                 String lines = new String(buffer.array(), 0, end, StandardCharsets.UTF_8).lines()
                         .map(l -> clean.accept(l, System.currentTimeMillis())).filter(Objects::nonNull)
                         .map(l -> l + "\n").collect(Collectors.joining());
-                Files.writeString(target, lines, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+                if (!Files.exists(target) || Files.size(target) < LOG_MAX) {
+                    Files.writeString(target, lines, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+                }
             }
             if (Files.exists(source) && Files.size(source) < in.position()) {
                 in.close();

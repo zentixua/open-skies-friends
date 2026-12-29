@@ -2,9 +2,7 @@ package ua.zentix.osdiag;
 
 import java.io.IOException;
 import java.net.http.HttpResponse;
-import java.nio.channels.FileChannel;
-import java.nio.channels.FileLock;
-import java.nio.channels.OverlappingFileLockException;
+import java.nio.channels.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.time.Instant;
@@ -28,6 +26,7 @@ public final class Companion {
     private static final long BESIDE_GAME = 128 << 10;
     /** Unsent earlier sessions that keep their pictures and JFR chunks (bounds the disk in every case). */
     private static final int MAX_PENDING = 2;
+    private static final int UNSENT_MAX = 20;
     private static final long PATIENCE_MS = 30 * 60_000;
 
     private Companion() {
@@ -63,7 +62,11 @@ public final class Companion {
         while (true) {
             boolean ended = !gathering.isAlive();
             long now = System.currentTimeMillis();
-            lastSuccess = ended && failures > 0 ? lastSuccess : now;
+            boolean closed = Files.exists(dir.resolve(Delivery.CLOSED));
+            if (ended && !closed) {
+                Gather.closeLate(gameDir, dir); // failed at the game's end, a full disk perhaps
+            }
+            lastSuccess = ended && (failures > 0 || !closed) ? lastSuccess : now;
             // sent, or no answer for long after the game's end: then the rest goes with the next run
             if (ended && deliveries.stream().allMatch(Delivery::sent) || now - lastSuccess > PATIENCE_MS) {
                 break;
@@ -105,11 +108,9 @@ public final class Companion {
         long n0 = System.nanoTime();
         HttpResponse<String> r = http.send("GET", "/time", new byte[0]);
         long rtt = (System.nanoTime() - n0) / 1_000_000;
-        long there = r.headers().firstValueAsLong("X-Time-Ms").orElse(0);
-        if (there > 0) {
-            append(dir.resolve("clock.csv"), "utc_ms,receiver_minus_here_ms,round_trip_ms",
-                    Stats.csv(t0, there - (t0 + rtt / 2), rtt));
-        }
+        long there = r.headers().firstValueAsLong("X-Time-Ms").orElseThrow(() -> new IOException("no receiver of ours"));
+        append(dir.resolve("clock.csv"), "utc_ms,receiver_minus_here_ms,round_trip_ms",
+                Stats.csv(t0, there - (t0 + rtt / 2), rtt));
     }
 
     /**
@@ -147,6 +148,9 @@ public final class Companion {
     /** The process that recorded the folder, not a later one that got its number. */
     private static boolean ownerAlive(Path dir) {
         long started = number(dir, "start_utc_ms=");
+        if (started == 0) {
+            return true; // a game that starts this very moment has not written it yet
+        }
         return ProcessHandle.of(number(dir, "pid=")).filter(Companion::alive).flatMap(p -> p.info().startInstant())
                 .map(at -> at.toEpochMilli() <= started).orElse(false);
     }
@@ -213,8 +217,12 @@ public final class Companion {
         }
     }
 
+    /** Sent sessions beyond the kept ones go, and unsent ones when the receiver took nothing for many runs. */
     private static void prune(Path base, int keep) throws IOException {
         List<Path> done = sessions(base);
+        for (int i = 0; i < done.size() - UNSENT_MAX; i++) {
+            deleteTree(done.get(i));
+        }
         done.removeIf(d -> !Files.exists(d.resolve(Delivery.SENT)));
         for (int i = 0; i < done.size() - keep; i++) {
             deleteTree(done.get(i));

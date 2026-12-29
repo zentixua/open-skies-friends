@@ -74,11 +74,11 @@ final class Clean {
                 "\\[(?:[^\\[\\] ]+ )?(\\d\\d):(\\d\\d):(\\d\\d)(?:[.,](\\d{3}))?\\] (.*)", Pattern.DOTALL);
         private static final Pattern BODY = Pattern.compile("\\[[^\\]]*/[A-Z]+\\](?: \\[[^\\]]*\\])?: (.*)", Pattern.DOTALL);
         private static final Pattern MARKED = Pattern.compile("(?:\\[([^\\]]*)\\] )?\\[CHAT\\] (.*)", Pattern.DOTALL);
-        /** "<Name> text", after any "[prefix]" or "-> [team]"; "* Name does"; whispers in English and Russian. */
-        private static final Pattern SPOKEN = Pattern.compile("(?:(?:-> )?(?:\\[[^\\]]*\\] ?)*<[^<>]{1,48}> .*|\\* \\S.*"
-                + "|\\[Not Secure\\] .*|(?:You whisper to|Вы прошептали|Вы шепчете) .*"
-                + "|\\S+ (?:whispers to you|прошептала?\\S* вам|шепчет вам).*"
-                + "|(?i:party|team|global|local|пати|команда)(?: chat)?[:>] .*)", Pattern.DOTALL);
+        /** "<Name> text" after any "[prefix]" or "-> [team]", "* Name does". */
+        private static final Pattern SPOKEN = Pattern.compile("(?:(?:->|→) )?(?:\\[[^\\]]*\\] ?){0,8}<[^<>]{1,48}> .*"
+                + "|\\* \\S.*|\\[Not Secure\\] .*", Pattern.DOTALL);
+        /** Whispers and party chat, whose words are in the game's language: up to five words, a colon, the text. */
+        private static final Pattern WHISPERED = Pattern.compile("(?!\\[)(?:[^\\s:]+ ){0,4}[^\\s:]+ ?: .*", Pattern.DOTALL);
         /** "/say" on a server's console: "[Name] text"; the answer of a command is "[Name: text]". */
         private static final Pattern SAID = Pattern.compile("\\[[\\w@ ]{1,16}\\] (?!\\[CHAT\\]).*", Pattern.DOTALL);
         private boolean dropping;
@@ -99,6 +99,7 @@ final class Clean {
             Matcher m = MARKED.matcher(message);
             if (m.matches()) {
                 return !"System".equals(m.group(1)) || SPOKEN.matcher(m.group(2)).matches()
+                        || WHISPERED.matcher(m.group(2)).matches()
                         || SAID.matcher(m.group(2)).matches();
             }
             return SPOKEN.matcher(message).matches()

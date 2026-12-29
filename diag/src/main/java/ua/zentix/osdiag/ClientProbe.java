@@ -180,8 +180,7 @@ final class ClientProbe {
         state("vsync", o.enableVsync().get());
         state("render_distance", o.getEffectiveRenderDistance() + " (option " + o.renderDistance().get() + ")");
         state("interface_hidden", o.hideGui);
-        state("camera", o.getCameraType());
-        state("paused", mc.isPaused());
+        state("camera", o.getCameraType() + (mc.isPaused() ? " paused" : ""));
         state("game_mode", mc.gameMode == null || mc.level == null ? null : mc.gameMode.getPlayerMode().getName());
         var riding = mc.player == null ? null : mc.player.getVehicle();
         state("riding", riding == null ? null : riding.getType().toShortString());

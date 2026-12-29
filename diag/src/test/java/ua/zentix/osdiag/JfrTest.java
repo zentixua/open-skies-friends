@@ -7,6 +7,7 @@ import jdk.jfr.consumer.RecordingFile;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -31,18 +32,15 @@ class JfrTest {
     @Test
     void customEventAndMaskedHome() throws Exception {
         String home = "C:\\Users\\Артём Zed";
-        var recording = Jfr.start(dir.resolve("jfr"), 64 << 20, (part, t) -> {
-            throw new AssertionError(part, t);
-        });
+        var recording = Jfr.start(dir.resolve("jfr"), 64 << 20);
         Strike strike = new Strike();
         strike.blocks = 7;
         strike.path = home + "\\game";
         strike.commit();
+        assertFalse(Jfr.complete(chunk()), "still being written");
         recording.stop();
-        Path chunk;
-        try (Stream<Path> s = Files.walk(dir.resolve("jfr"))) {
-            chunk = s.filter(p -> p.toString().endsWith(".jfr")).findFirst().orElseThrow(); 
-        }
+        Path chunk = chunk();
+        assertTrue(Jfr.complete(chunk));
         byte[] data = Files.readAllBytes(chunk);
         new Clean.Binary(home).mask(data);
         Files.write(chunk, data);
@@ -52,10 +50,17 @@ class JfrTest {
                 strikes.add(e);
             }
             assertFalse(e.getEventType().getName().startsWith("jdk.Socket"), "addresses");
+            assertFalse(e.getEventType().getName().equals("jdk.ProcessStart"), "links a player opened");
         }
         assertEquals(1, strikes.size());
         assertEquals(7, strikes.getFirst().getInt("blocks"));
         assertEquals("C:\\Users\\жжжжжxxxx\\game", strikes.getFirst().getString("path"));
+    }
+
+    private Path chunk() throws IOException {
+        try (Stream<Path> s = Files.walk(dir.resolve("jfr"))) {
+            return s.filter(p -> p.toString().endsWith(".jfr")).findFirst().orElseThrow();
+        }
     }
 
     @Test

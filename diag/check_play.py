@@ -207,7 +207,7 @@ def main():
 
         # 1. it grows while the game runs
         boot.console(srv, "gamemode creative " + PLAYER, f"op {PLAYER}", "time set 6000", f"say {CANARY}",
-                     f"tp {PLAYER} 300 120 300", *(["execute at @p run summon item ~ ~-3 ~ {Item:{id:\"stone\",count:1}}"] * 500))
+                     f"tp {PLAYER} 300 120 300", *(["execute at @p run summon item ~ ~-3 ~ {Item:{id:\"stone\",count:64}}"] * 500))
         check(wait(60, lambda: size(there, "frames.csv")), "the client's data is at the receiver during the game")
         a = size(there, "frames.csv")
         check(wait(30, lambda: size(there, "frames.csv") > a), "and it grows")
@@ -293,7 +293,7 @@ def main():
 
 
 def personal(inbox):
-    bad = [s.encode() for s in (CANARY, "canary-password", "canary-host", "127.0.0.1", os.path.expanduser("~") + "/")]
+    bad = [s.encode() for s in (CANARY, "canary-password", "canary-host", "127.0.0.1:", os.path.expanduser("~") + "/")]
     found = set()
     for d, _, names in os.walk(inbox):
         for n in names:

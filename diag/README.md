@@ -24,7 +24,7 @@ means all of it has arrived. **All times are UTC milliseconds of the computer th
 | `frames.csv` | client, each second: frames, frame time p50, p95, p99, max; position, dimension, `yaw`, `pitch`; particles, entities, Java heap; the card's time per frame `gpu_p50_ms`, `gpu_max_ms`; free video memory; `sound_sources` in use/limit, short + streamed; `own_max_ms`, `own_sum_ms`: what this mod took from the render thread |
 | `frametimes.csv` | each second: the length of every frame, and the card's time for every frame (up to 16 frames later), both in 0.1 ms |
 | `hitches.csv` | frames over 100 ms and the camera's place |
-| `state.csv` | client, when it changes: open screen's class, window (focus, size), FPS limit in force and set, V-Sync, render distance, camera, game mode, what is ridden, interface hidden, paused; card and driver |
+| `state.csv` | client, when it changes: open screen's class, window (focus, size), FPS limit in force and set, V-Sync, render distance, camera (and paused), game mode, what is ridden, interface hidden; card and driver |
 | `sounds.csv` | every sound asked for: id, category, its volume (before the category's slider) and pitch, position, distance to the camera, `started` or `refused` (silent, no free source, stopped by a mod) |
 | `shots/<utc_ms>.jpg` | the world 640 px wide, every 5 s and after a frame over 250 ms, taken before the interface is drawn |
 | `gpu.csv` | NVIDIA, each second: load, video memory, clocks (MHz), temperature, power (W), state |

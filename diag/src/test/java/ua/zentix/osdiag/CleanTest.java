@@ -31,6 +31,9 @@ class CleanTest {
                 "[23:59:01] [Render thread/INFO]: [System] [CHAT] * A waves",
                 "[23:59:01] [Render thread/INFO]: [System] [CHAT] A whispers to you: secret",
                 "[23:59:01] [Render thread/INFO]: [System] [CHAT] A шепчет вам: секрет",
+                "[23:59:01] [Render thread/INFO]: [System] [CHAT] A шепоче до вас: секрет",
+                "[23:59:01] [Render thread/INFO]: [System] [CHAT] Szepczesz do gracza A: sekret",
+                "[23:59:01] [Render thread/INFO]: [System] [CHAT] → [Team] <A> hi",
                 "[29Dec2026 23:59:01.123] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: <A> hi",
                 "[29Dec2026 23:59:01.123] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: [Not Secure] <A> hi",
                 "[29Dec2026 23:59:01.123] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: [ZentixUA] said by /say",
@@ -46,6 +49,8 @@ class CleanTest {
                 "[29Dec2026 23:59:01.123] [Server thread/INFO] [net.minecraft.server.MinecraftServer/]: [ZentixUA: Set the time to 1000]",
                 "[23:59:01] [Render thread/INFO]: [System] [CHAT] Set the time to 1000",
                 "[23:59:01] [Render thread/INFO]: [System] [CHAT] ZentixUA was slain by Zombie",
+                "[23:59:01] [Render thread/INFO]: [System] [CHAT] There are 2 of a max of 20 players online: A, B",
+                "[23:59:01] [Render thread/INFO]: " + "[a] ".repeat(5000),
                 "[29Dec2026 23:59:01.123] [Worker-1/WARN] [mixin/]: Method overwrite conflict for foo in <init> of a.b.C"}) {
             assertNotNull(accept(line), line);
         }

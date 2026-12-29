@@ -2,16 +2,14 @@ package ua.zentix.osdiag;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import net.minecraft.client.Minecraft;
-import org.lwjgl.stb.STBIWriteCallback;
-import org.lwjgl.stb.STBImageWrite;
+import org.lwjgl.stb.*;
 import org.lwjgl.system.MemoryUtil;
 
 import java.io.ByteArrayOutputStream;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.*;
 
 import static org.lwjgl.opengl.GL33C.*;
 

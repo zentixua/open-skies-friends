@@ -1,8 +1,6 @@
 package ua.zentix.osdiag;
 
-import org.lwjgl.opengl.ATIMeminfo;
-import org.lwjgl.opengl.GL;
-import org.lwjgl.opengl.NVXGPUMemoryInfo;
+import org.lwjgl.opengl.*;
 
 import static org.lwjgl.opengl.GL33C.*;
 
