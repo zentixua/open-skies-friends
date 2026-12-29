@@ -6,6 +6,7 @@ import net.neoforged.fml.ModList;
 import java.io.File;
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
+import java.net.URISyntaxException;
 import java.nio.channels.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
@@ -128,7 +129,7 @@ final class Session {
             Files.copy(modJar, jar);
         }
         ProcessBuilder pb = new ProcessBuilder(java, "-Xmx96m", "-XX:+UseSerialGC", "-XX:TieredStopAtLevel=1", "-cp",
-                (Files.isDirectory(modJar) ? modJar : jar).toAbsolutePath().toString(), Companion.class.getName(),
+                (Files.isDirectory(modJar) ? modJar : jar).toAbsolutePath() + jna(), Companion.class.getName(),
                 gameDir.toAbsolutePath().toString(), dir.getFileName().toString());
         File log = gameDir.resolve(Companion.BASE).resolve("upload.log").toFile();
         if (log.length() > 1 << 20) {
@@ -140,6 +141,19 @@ final class Session {
         Process p = pb.start();
         p.getOutputStream().close();
         return p;
+    }
+
+    /** JNA out of the game's own libraries, for Nvml: ":<its jar>", nothing when it is not found. */
+    private static String jna() {
+        List<String> places = new ArrayList<>(List.of(System.getProperty("java.class.path", "").split(File.pathSeparator)));
+        try {
+            Class<?> c = Class.forName("com.sun.jna.Native", false, Session.class.getClassLoader());
+            places.addFirst(Path.of(c.getProtectionDomain().getCodeSource().getLocation().toURI()).toString());
+        } catch (ReflectiveOperationException | URISyntaxException | RuntimeException | LinkageError e) {
+            // the class path tells it as well
+        }
+        return places.stream().filter(p -> p.endsWith(".jar") && Files.isRegularFile(Path.of(p))
+                && Path.of(p).getFileName().toString().matches("jna-\\d.*")).findFirst().map(p -> File.pathSeparator + p).orElse("");
     }
 
     Path dir() {
@@ -155,9 +169,10 @@ final class Session {
         writer("session.log").line(System.currentTimeMillis() + " " + line);
     }
 
-    /** Logs a failing part once; the rest keeps recording. */
+    /** Says once that a part fails; the rest keeps recording. */
     void fail(String part, Throwable t) {
         if (failed.add(part)) {
+            note(Clean.line(part + " failed: " + t).replaceAll("\\s+", " "));
             OsDiag.LOG.warn("{} failed: {}", part, t.toString());
         }
     }
@@ -165,7 +180,7 @@ final class Session {
     /** Lines gather in memory; the writer thread puts them on the disk. */
     static final class LineWriter {
         private final Path file;
-        private final StringBuilder lines = new StringBuilder();
+        private StringBuilder lines = new StringBuilder();
 
         LineWriter(Path file) {
             this.file = file;
@@ -178,10 +193,14 @@ final class Session {
         }
 
         private void flush() {
-            String out;
-            synchronized (this) {
-                out = lines.toString();
-                lines.setLength(0);
+            StringBuilder out;
+            boolean there = Files.exists(file);
+            synchronized (this) { // exchanged, not copied: a game thread never waits here for this one
+                if (lines.isEmpty() && there) {
+                    return;
+                }
+                out = lines;
+                lines = new StringBuilder();
             }
             try {
                 Files.writeString(file, out, StandardCharsets.UTF_8, StandardOpenOption.CREATE,

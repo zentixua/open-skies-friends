@@ -87,6 +87,10 @@ public final class Companion {
                 failures = 0;
                 sleep(moved ? 0 : 1000);
             } catch (IOException | RuntimeException e) {
+                if (nextClock == 0) {
+                    nextClock = 1;
+                    mark(dir, "no clock.csv yet, nothing sent: the receiver: " + e);
+                }
                 if (failures++ == 0) {
                     log("waiting for the receiver: " + e);
                 }
@@ -256,6 +260,17 @@ public final class Companion {
     static void append(Path file, String heading, String line) throws IOException {
         Files.writeString(file, (Files.exists(file) ? "" : heading + "\n") + line + "\n", StandardCharsets.UTF_8,
                 StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+    }
+
+    /** A line in the session's session.log, where the game writes its own: both only append, whole lines at once. */
+    static void mark(Path dir, String line) {
+        log(dir.getFileName() + ": " + line);
+        try {
+            Files.writeString(dir.resolve("session.log"), System.currentTimeMillis() + " " + Clean.line(line).replaceAll("\\s+", " ")
+                    + "\n", StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+        } catch (IOException e) {
+            // a full disk
+        }
     }
 
     static void sleep(long ms) {

@@ -29,7 +29,7 @@ final class ClientProbe {
     }
 
     private final Session session;
-    private final GpuTimer gpu = new GpuTimer();
+    private final GpuTimer gpu;
     private final Shots shots;
     private final double[] frames = new double[4096];
     private int count;
@@ -39,11 +39,14 @@ final class ClientProbe {
     private final Queue<Asked> sounds = new ConcurrentLinkedQueue<>();
     private final Map<String, String> state = new HashMap<>();
     private Screen screen;
+    private boolean active;
+    private long focusAsked;
 
     private ClientProbe(Session session) {
         this.session = session;
-        this.shots = new Shots(session);
+        this.gpu = new GpuTimer(session);
         this.own = new Own(session::note);
+        this.shots = new Shots(session, own);
         session.writer("frames.csv").line("utc_ms,frames,frame_p50_ms,frame_p95_ms,frame_p99_ms,frame_max_ms,in_world,x,y,z,"
                 + "dimension,particles,entities,heap_used_mb,yaw,pitch,gpu_p50_ms,gpu_max_ms,video_memory_free_mb,"
                 + "sound_sources,own_max_ms,own_sum_ms,own_parts_max/cpu_ms");
@@ -69,8 +72,7 @@ final class ClientProbe {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void onFrameStart(RenderFrameEvent.Pre event) {
-        own.start();
-        gpu.start();
+        gpu.start(own.on("card_time", own.start()));
         own.lap("card_time");
     }
 
@@ -86,9 +88,9 @@ final class ClientProbe {
         long now = own.start();
         gpu.end();
         own.lap("card_time");
-        shots.collect();
+        shots.step(now);
         own.lap("pictures");
-        focus();
+        focus(now);
         own.lap("window");
         if (last != 0) {
             double ms = (now - last) / 1e6;
@@ -117,11 +119,19 @@ final class ClientProbe {
         own.endFrame(now);
     }
 
-    /** Asked every frame, so that the moment of a return stands beside the first frames after it. */
-    private void focus() {
+    /**
+     * Looked at every frame, so that the moment of a return stands beside the first frames after it. How the window is out
+     * of focus is a question to the window system, which answers in its own time: once a second.
+     */
+    private void focus(long t) {
         Minecraft mc = Minecraft.getInstance();
+        if (mc.isWindowActive() == active && (active || t - focusAsked < 1_000_000_000L)) {
+            return;
+        }
+        active = mc.isWindowActive();
+        focusAsked = t;
         long window = mc.getWindow().getWindow();
-        String now = mc.isWindowActive() ? "focused" : GLFW.glfwGetWindowAttrib(window, GLFW.GLFW_ICONIFIED) != 0 ? "minimised"
+        String now = active ? "focused" : GLFW.glfwGetWindowAttrib(window, GLFW.GLFW_ICONIFIED) != 0 ? "minimised"
                 : GLFW.glfwGetWindowAttrib(window, GLFW.GLFW_VISIBLE) == 0 ? "hidden" : "unfocused";
         if (!now.equals(state.get("window"))) {
             session.note("window " + now);
@@ -147,7 +157,7 @@ final class ClientProbe {
         double[] gpuSorted = Stats.sorted(gpu.times, gpu.count);
         Runtime rt = Runtime.getRuntime();
         own.lap("lines");
-        Integer videoMemory = GpuTimer.freeMemoryMb();
+        Integer videoMemory = own.on("video_memory", last) ? gpu.freeMemoryMb() : null;
         own.lap("video_memory");
         session.writer("frames.csv").line(Stats.csv(utc, count, Stats.pct(sorted, 0.5), Stats.pct(sorted, 0.95),
                 Stats.pct(sorted, 0.99), Stats.pct(sorted, 1.0), in ? 1 : 0, in ? player.getX() : null,

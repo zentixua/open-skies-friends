@@ -12,13 +12,14 @@ import java.util.stream.Collectors;
  * waited (for the card, for a lock) has little of it, a part that worked has all.
  * <p>
  * A part that can be left out is asked {@link #on} first. It is left out once it took over 2 ms in three frames within a
- * minute: for five minutes, the second time for the rest of the run.
+ * minute: for a minute, then for four, sixteen and so on, so the crowded start of a world does not cost it for the whole
+ * run, and a computer that can't carry it feels it a few times in hours.
  */
 final class Own {
     static final long LIMIT_NS = 2_000_000;
     private static final int DEAR_FRAMES = 3;
     private static final long WITHIN_NS = 60_000_000_000L;
-    private static final long PAUSE_NS = 300_000_000_000L;
+    private static final long FIRST_PAUSE_NS = 60_000_000_000L;
     private static final ThreadMXBean THREADS = ManagementFactory.getThreadMXBean();
     private static final boolean CPU = THREADS.isCurrentThreadCpuTimeSupported();
 
@@ -28,8 +29,10 @@ final class Own {
         long cpu;
         long maxNs;
         long maxCpu;
+        /** Can be left out: {@link #on} is asked for it. */
+        boolean optional;
         final ArrayDeque<Long> dear = new ArrayDeque<>();
-        int pauses;
+        long pause;
         long pausedUntil;
     }
 
@@ -55,8 +58,9 @@ final class Own {
         long now = System.nanoTime();
         long cpu = cpu();
         add(part, now - clock, cpu - cpuClock);
-        clock = now;
         cpuClock = cpu;
+        // asking for the processor's time is where the JVM or the system likes to stop a thread: that is no part's
+        clock = System.nanoTime();
     }
 
     private static long cpu() {
@@ -76,7 +80,8 @@ final class Own {
     /** Whether a part that can be left out may work now. */
     boolean on(String part, long now) {
         Part p = part(part);
-        return p.pauses == 0 || p.pauses == 1 && now - p.pausedUntil >= 0;
+        p.optional = true;
+        return p.pause == 0 || now - p.pausedUntil >= 0;
     }
 
     void endFrame(long now) {
@@ -103,17 +108,13 @@ final class Own {
             p.dear.remove();
         }
         p.dear.add(now);
-        if (p.dear.size() >= DEAR_FRAMES && LEFT_OUT.contains(name)) {
+        if (p.dear.size() >= DEAR_FRAMES && p.optional) {
             p.dear.clear();
-            p.pauses++;
-            p.pausedUntil = now + PAUSE_NS;
-            notes.accept(name + " left out " + (p.pauses == 1 ? "for 5 min" : "for the rest of the run")
-                    + ": over 2 ms in " + DEAR_FRAMES + " frames within a minute, the last " + p.ns / 1000 + " us");
+            p.pause = p.pause == 0 ? FIRST_PAUSE_NS : p.pause * 4;
+            p.pausedUntil = now + p.pause;
+            notes.accept(name + " left out for " + p.pause / 60_000_000_000L + " min: over 2 ms in " + DEAR_FRAMES + " frames within a minute, the last " + p.ns / 1000 + " us");
         }
     }
-
-    /** The parts that {@link #on} is asked for. */
-    static final Set<String> LEFT_OUT = Set.of("pictures", "card_time", "video_memory");
 
     double maxMs() {
         return max / 1e6;
