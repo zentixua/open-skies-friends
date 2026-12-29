@@ -1,8 +1,0 @@
-name = "Incoming"
-filename = "incoming-3.15.2.jar"
-side = "both"
-
-[download]
-url = "https://github.com/zentixua/incoming/releases/download/v3.15.2/incoming-3.15.2.jar"
-hash-format = "sha256"
-hash = "5609417aaee632ad878cb3bf69f8310005fc4e038f9dcaf846ccc04dab74171e"
