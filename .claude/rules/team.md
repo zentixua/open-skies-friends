@@ -60,11 +60,11 @@ it in its report and finishes the rest.
   `/mnt/project-files` exists only in project threads.
 - **netcup** (12 vCPU, 31 GB, no GPU, no sudo; `ssh vps`, user ubuntu): game servers and heavy CPU work. Leave ≥ 4 GB
   free and never touch its other services. Details: `docs/team/servers.md`.
+- **A card is a card:** a rented one (skill `rented-gpu`), the laptop's, a friend's. Tools and rules are the same on any; what is compared comes from one machine.
 - **Laptop zentixua-pc** (RTX 4060, 32 GB): ours whenever it is on, no need to ask. His game wins: GPU jobs go through
   incoming `laptop_job.sh --gpu --wait`. Repos in
   `/mnt/data/projects/`, temp in `$TMPDIR`. The Claude app opens each session there in a worktree of its own from fresh `origin/main`;
-  a worktree that is no longer needed is removed with its branch by whoever made it. FPS is measured in the running dev client
-  (incoming `tools/dev_client.sh probe`), only by the thread that keeps the laptop's queue. Never delete there:
+  a worktree that is no longer needed is removed with its branch by whoever made it. Never delete there:
   `incoming/mod/run/dev-worlds` (prepared worlds), `_keep-2712` (what was worth keeping of the old checkouts).
 - Secrets: only Artem enters them; we never store or write them. Agent environment traps: `docs/team/agents.md`.
 
