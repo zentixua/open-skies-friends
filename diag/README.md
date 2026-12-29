@@ -44,6 +44,8 @@ marked `@Enabled(false)` is not.
 
 **Never sent** (`Clean`): players' chat, addresses, account ids, e-mail, values of passwords, tokens and keys, the home
 folder's name (also inside JFR files), environment, command line, process list, serial numbers.
+A whisper is known only by its form, "up to five words, a colon, text", as its words are in the game's language: a command's
+answer of that form is cut from the client's log too; the command itself stands in the server's `session.log`.
 
 ## Usual questions
 
