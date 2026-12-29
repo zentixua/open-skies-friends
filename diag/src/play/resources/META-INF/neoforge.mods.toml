@@ -1,0 +1,9 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "MIT"
+
+[[mods]]
+modId = "osdiagplay"
+version = "1"
+displayName = "Faults for check_play.py"
+displayTest = "IGNORE_ALL_VERSION"

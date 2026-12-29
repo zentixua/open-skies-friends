@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Plays with the built mod and proves its delivery: a real client (needs a display: xvfb-run) on a real server, both with
-only this mod, and the receiver, all on this machine. About 8 minutes; downloads and folders lie in run/.
+only this mod and faults on order (src/play), and the receiver, all on this machine. About 13 minutes; downloads and folders lie in run/.
 
   cd diag && ./gradlew build && xvfb-run -a -s "-screen 0 1280x720x24" python3 check_play.py [--dir ../run/play]
 
@@ -8,7 +8,10 @@ Between the mod and the receiver stands a proxy that can go away or cut connecti
 at the receiver during the game; a receiver that is away and cut uploads lose nothing; after kill -9 of the client all of
 it arrives without another start; a relaunch at once does not stop the first session's sending; a zip of version 1.0.2 is
 taken; chat, addresses and the home folder's name are nowhere in what arrived; the card's numbers without nvidia-smi, with
-a crash in the driver's library, and the reason where there are none; what each part of the mod costs and how much it writes.
+a crash in the driver's library, and the reason where there are none; a frame, a tick and a server's stop that hang leave
+stacks that name the worker they wait for; a companion that ends in the middle of the last JFR chunk, and a server killed
+together with its companion, leave nothing behind after the next start; each sound has its gain at the card; what each
+part of the mod costs and how much it writes.
 """
 import argparse
 import csv
@@ -106,6 +109,7 @@ def install(folder, proxy, jar):
     for d in ("mods", "config"):
         os.makedirs(os.path.join(folder, d), exist_ok=True)
     shutil.copy(jar, os.path.join(folder, "mods"))
+    shutil.copy(os.path.join(HERE, "build", "play", "faults.jar"), os.path.join(folder, "mods"))
     with open(os.path.join(folder, "config", "osdiag.properties"), "w") as f:
         f.write(f"enabled=true\nupload_url=http://127.0.0.1:{proxy.port}\nupload_key={KEY}\n")
 
@@ -180,6 +184,47 @@ def game_pid(session):
         return int(re.search(r"^pid=(\d+)", f.read(), re.M)[1])
 
 
+def companion_pid(session):
+    """The process with the session's name in its command line."""
+    for p in glob.glob("/proc/[0-9]*/cmdline"):
+        try:
+            with open(p, "rb") as f:
+                if b"osdiag.Companion" in (line := f.read()) and os.path.basename(session).encode() in line:
+                    return int(p.split("/")[2])
+        except OSError:
+            pass
+    return None
+
+
+def order(folder, fault, seconds):
+    with open(os.path.join(folder, ".order"), "w") as f:
+        f.write(str(seconds))
+    os.replace(os.path.join(folder, ".order"), os.path.join(folder, "hang-" + fault))
+
+
+def stacks(session, what):
+    return sorted(glob.glob(os.path.join(session, "stacks", f"*{what}*.txt")))
+
+
+def names_worker(files, thread):
+    """In every file the thread waits in the fault, and the worker is there."""
+    def stack(file, name):
+        return next((s for s in text(file).split("\n\n") if s.lstrip().startswith(f'"{name}"')), "")
+    return bool(files) and all("Faults.hang" in stack(f, thread) and "Faults.busy" in stack(f, "slow-worker") for f in files)
+
+
+def whole_chunks(there, sizes):
+    """Every chunk of sizes arrived to its last byte and the newest can be read."""
+    chunks = {os.path.relpath(p, there): os.path.getsize(p) for p in glob.glob(os.path.join(there, "jfr", "*", "*.jfr"))}
+    end = subprocess.run([os.path.join(os.path.dirname(boot.java()), "jfr"), "summary", os.path.join(there, max(chunks))],
+                         capture_output=True, text=True, timeout=60) if chunks else None
+    return chunks == sizes and end.returncode == 0 and "jdk.CPULoad" in end.stdout
+
+
+def chunk_sizes(session):
+    return {os.path.relpath(p, session): os.path.getsize(p) for p in glob.glob(os.path.join(session, "jfr", "*", "*.jfr"))}
+
+
 def join(work, log, known):
     """Waits until the next client is in the world; returns its session's folder on the player's side."""
     def joined():
@@ -235,7 +280,21 @@ def main():
         check(wait(30, lambda: size(there, "frames.csv") > a), "and it grows")
         check(wait(40, lambda: glob.glob(os.path.join(there, "shots", "*.jpg"))), "a picture arrived during the game")
         boot.console(srv, "execute at @p run playsound minecraft:entity.experience_orb.pickup master @a ~5 ~ ~")
+        # a second hang while the first one lasts: both threads are seen
+        server_dir, client_dir = os.path.join(work, "server"), os.path.join(work, "client")
+        order(server_dir, "tick", 16)
+        order(client_dir, "frame", 16)
         check(sessions(inbox, "server") and size(sessions(inbox, "server")[0], "ticks.csv"), "the server's data too")
+
+        of_server = sessions(inbox, "server")[0]
+        check(wait(60, lambda: stacks(of_server, "tick")) and names_worker(stacks(of_server, "tick"), "Server thread"),
+              "a tick that hangs: its stacks arrived and name the worker")
+        check(wait(60, lambda: stacks(there, "frame")) and names_worker(stacks(there, "frame"), "Render thread"),
+              "a frame that hangs: the same")
+        check(wait(30, lambda: "hang over: the tick stood for" in text(of_server, "session.log")), "and how long it stood")
+
+        # only now: a stream runs dry and ends while the game hangs
+        boot.console(srv, "execute at @p run playsound minecraft:music_disc.cat record @a ~5 ~ ~ 0.5")
 
         # 2. a receiver that is away, then connections cut in the middle
         proxy.mode = "away"
@@ -257,6 +316,11 @@ def main():
         heard = [r for r in rows(there, "sounds.csv") if r["result"] == "started"]
         check(any(r["sound"] == "minecraft:entity.experience_orb.pickup" and float(r["distance"]) < 20 for r in heard),
               f"sounds with distance ({len(heard)} started)")
+        orb = [float(r["gain"]) for r in heard if r["sound"] == "minecraft:entity.experience_orb.pickup" and r["gain"]]
+        check(orb and 0 < orb[0] <= 1, f"with the gain at the card ({orb})")
+        disc = [r["gain"] for r in rows(there, "sounds.csv") if r["sound"] == "minecraft:music_disc.cat" and r["result"] == "playing"]
+        check(len(disc) > 30 and set(disc) == {"0.5"}, f"a sound that plays on has it each second ({len(disc)} rows, {set(disc)})")
+        check(sum(r["gain"] != "" for r in heard) > .9 * len(heard), "nearly every sound that started has it")
         check(killed - last < 5000, f"up to {(killed - last) / 1000:.1f} s before the kill")
         for name in ("frames.csv", "session.log", "sounds.csv", "logs/latest.log"):
             with open(os.path.join(there, name), "rb") as f, open(os.path.join(first, name), "rb") as g:
@@ -298,15 +362,58 @@ def main():
         check(re.search("gpu.csv ends: .*NVML: .*exit code", text(there3, "session.log")), "a crash in the driver's library is told")
         check("clean" in text(there3, "end.txt") and not os.path.isdir(os.path.join(there3, "crash")), "and is none of the game")
 
-        # 5. the server ends
-        boot.stop_server(srv, os.path.join(work, "server"), log, 120)
-        of_server = sessions(inbox, "server")[0]
+        # 5. the companion ends in the middle of the last chunk, with the launcher or the computer; the next start sends the rest
+        playing = client(work, proxy, jar, game_port)
+        fourth = join(work, log, [first, second, third])
+        there4 = os.path.join(inbox, os.path.basename(fourth))
+        companion = companion_pid(fourth)
+        time.sleep(20)
+        os.kill(game_pid(fourth), signal.SIGTERM)
+        cut = {}
+        end = time.monotonic() + 60
+        while not cut and time.monotonic() < end:
+            cut = {p: n for p, n in chunk_sizes(there4).items() if n < size(fourth, p)}
+            time.sleep(.01)
+        os.kill(companion, signal.SIGKILL)
+        time.sleep(2)
+        sizes = chunk_sizes(fourth)
+        cut = {p: (n, sizes[p]) for p, n in chunk_sizes(there4).items() if n < sizes[p]}
+        check(cut and not os.path.exists(os.path.join(there4, "finished")), f"the companion was killed in the middle of a chunk {cut}")
+        playing = client(work, proxy, jar, game_port)
+        fifth = join(work, log, [first, second, third, fourth])
+        check(wait(150, lambda: os.path.exists(os.path.join(there4, "finished"))), "the next start sent the rest")
+        check(whole_chunks(there4, sizes), "the chunk is whole and can be read")
+        check("taken over by" in text(there4, "session.log") and "clean" in text(there4, "end.txt"), "and session.log tells it")
+        os.kill(game_pid(fifth), signal.SIGTERM)
+
+        # 6. the server hangs in its stop, is killed with its companion, as a container that is stopped, and starts again
+        order(server_dir, "stop", 600)
+        srv.stdin.write("stop\n")
+        srv.stdin.flush()
+        check(wait(60, lambda: stacks(of_server, "stop")), "a stop that hangs: stacks arrived while it lasts")
+        check(wait(90, lambda: len(stacks(of_server, "stop")) == 2), "and again after 60 s")
+        check(names_worker(stacks(of_server, "stop"), "Server thread"), "they name the worker it waits for")
+        local = sessions(os.path.join(server_dir, "osdiag"), "server")[0]
+        with open(os.path.join(server_dir, "logs", "latest.log"), "a") as f:
+            pids = [game_pid(local), companion_pid(local)]
+            f.write("[12:00:00] [Server thread/INFO]: the last line before the kill\n")
+        for p in pids:
+            os.kill(p, signal.SIGKILL)
+        srv.wait()
+        check(not os.path.exists(os.path.join(of_server, "finished")), "the server and its companion are killed at once")
+        srv, log = boot.start_server(server_dir, boot.pack_versions()[2], "2G", 300)
+        started.append(srv)
         check(wait(120, lambda: os.path.exists(os.path.join(of_server, "finished"))), "the server's session arrived")
         with open(os.path.join(of_server, "session.log")) as f:
             marks = f.read()
         for mark in (f"join {PLAYER}", f"teleport {PLAYER}", f"death {PLAYER}", "command Server op\n",
-                     f"command Server tp {PLAYER} 300 120 300", "exit"):
+                     f"command Server tp {PLAYER} 300 120 300", "world stopping"):
             check(mark in marks, f"mark: {mark.strip()}")
+        check("killed" in text(of_server, "end.txt") and whole_chunks(of_server, chunk_sizes(local)), "with its last JFR chunk")
+        check("the last line before the kill" in text(of_server, "logs", "latest.log"), "and the log's last line")
+        boot.stop_server(srv, server_dir, log, 120)
+        check(wait(120, lambda: all(os.path.exists(os.path.join(s, "finished")) for s in sessions(inbox, "server"))),
+              "the second server's session arrived")
         check(max(int(r["dropped_items"]) for r in rows(of_server, "ticks.csv")) >= 400, "dropped items are counted each second")
 
         old_zip(work, proxy)

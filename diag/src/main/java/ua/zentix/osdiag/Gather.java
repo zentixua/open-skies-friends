@@ -33,7 +33,7 @@ final class Gather {
 
     private final Path gameDir;
     private final Path dir;
-    private final List<Tail> tails = new ArrayList<>();
+    private final List<Tail> tails;
     private final Map<Path, String> settings = new HashMap<>();
     private long nextSettings;
     /** null on a server: it draws nothing. */
@@ -42,9 +42,7 @@ final class Gather {
     Gather(Path gameDir, Path dir, boolean server) {
         this.gameDir = gameDir;
         this.dir = dir;
-        for (String log : List.of("latest.log", "debug.log")) {
-            tails.add(new Tail(gameDir.resolve("logs").resolve(log), dir.resolve("logs").resolve(log)));
-        }
+        tails = tails(gameDir, dir);
         cards = server ? null : new Cards(dir);
     }
 
@@ -69,14 +67,23 @@ final class Gather {
         closeLate(gameDir, dir);
     }
 
+    private static List<Tail> tails(Path gameDir, Path dir) {
+        return Stream.of("latest.log", "debug.log").map(log -> new Tail(gameDir.resolve("logs").resolve(log), dir, log)).toList();
+    }
+
+    /** Also of a session whose own companion ended with the game, or before it: a later run's one comes here. */
     static void closeLate(Path gameDir, Path dir) {
+        long end = lastWritten(dir);
+        for (Tail t : tails(gameDir, dir)) {
+            guarded(dir, t.source.getFileName() + ", its end", t::finish);
+        }
         guarded(dir, "closing", () -> {
             long start = Companion.number(dir, "start_utc_ms=");
             for (Path from : List.of(gameDir.resolve("crash-reports"), gameDir)) {
                 for (Path p : list(from)) {
                     String name = p.getFileName().toString();
                     long at = Files.getLastModifiedTime(p).toMillis();
-                    if (at >= start && name.matches("crash-.*\\.txt|hs_err_pid\\d+\\.log")) {
+                    if (at >= start && at <= end + 60_000 && name.matches("crash-.*\\.txt|hs_err_pid\\d+\\.log")) {
                         Files.writeString(Files.createDirectories(dir.resolve("crash")).resolve(at + "-" + name),
                                 Clean.text(read(p)));
                     }
@@ -87,9 +94,18 @@ final class Gather {
         guarded(dir, "end", () -> {
             String how = Files.isDirectory(dir.resolve("crash")) ? "crashed"
                     : Files.exists(dir.resolve(Companion.EXITED)) ? "clean" : "killed";
-            Files.writeString(dir.resolve("end.txt"), System.currentTimeMillis() + " " + how + "\n");
+            Files.writeString(dir.resolve("end.txt"), end + " " + how + "\n");
             Files.writeString(dir.resolve(Delivery.CLOSED), "");
         });
+    }
+
+    /** When the game last wrote into the session; its collections and probes do so all the time. */
+    private static long lastWritten(Path dir) {
+        long last = 0;
+        for (String name : List.of("session.log", "frames.csv", "ticks.csv", "gc.log", "info.txt")) {
+            last = Math.max(last, dir.resolve(name).toFile().lastModified());
+        }
+        return last;
     }
 
     /**
@@ -188,33 +204,77 @@ final class Gather {
         }
     }
 
-    /** Follows a log and appends its cleaned whole lines to another file. */
-    private static final class Tail {
+    /**
+     * Follows a log and appends its cleaned whole lines to another file. A second name for the log (a hard link) and the
+     * place read up to lie beside, so that whoever goes on after this process loses nothing, though the next game
+     * packs the log away as it starts.
+     */
+    static final class Tail {
         private final Path source;
         private final Path target;
-        private final Clean.Log clean = new Clean.Log();
+        private final Path link;
+        private final Path place;
+        private Clean.Log clean;
         private FileChannel in;
-        /** A companion started anew within a game goes on from here instead of copying the log twice. */
-        private boolean skip;
         private byte[] rest = new byte[0];
 
-        Tail(Path source, Path target) {
+        Tail(Path source, Path dir, String name) {
             this.source = source;
-            this.target = target;
-            this.skip = Files.exists(target);
+            this.target = dir.resolve("logs").resolve(name);
+            this.link = dir.resolve("." + name);
+            this.place = dir.resolve("." + name + ".at");
         }
 
         /** The open file is read to its end even after it was renamed; a shorter one of its name is the next one. */
         void pump() throws IOException {
             if (in == null) {
-                if (!Files.exists(source)) {
-                    return;
+                if (!Files.exists(link)) {
+                    if (!Files.exists(source)) {
+                        return;
+                    }
+                    try {
+                        Files.createLink(link, source);
+                    } catch (IOException | UnsupportedOperationException e) {
+                        // a disk without links: only the last second before a kill of both processes is lost
+                    }
                 }
-                in = FileChannel.open(source);
-                in.position(skip ? in.size() : 0);
-                skip = false;
-                Files.createDirectories(target.getParent());
+                open(Files.exists(link) ? link : source);
             }
+            read(System.currentTimeMillis());
+            if (Files.exists(source) && Files.size(source) < in.position()) {
+                forget();
+            }
+        }
+
+        /** The last lines of a log that nobody follows any more. */
+        void finish() throws IOException {
+            if (Files.exists(link)) {
+                open(link);
+                read(Files.getLastModifiedTime(link).toMillis()); // its lines have no day
+            }
+            forget();
+        }
+
+        private void open(Path log) throws IOException {
+            Files.createDirectories(target.getParent());
+            String at = Files.exists(place) ? Files.readString(place) : "";
+            long from = at.matches("\\d{19}") ? Long.parseLong(at) : 0; // empty: killed as it was made
+            clean = new Clean.Log(from > 0);
+            in = FileChannel.open(log);
+            in.position(Math.min(in.size(), from));
+        }
+
+        private void forget() throws IOException {
+            if (in != null) {
+                in.close();
+                in = null;
+            }
+            rest = new byte[0];
+            Files.deleteIfExists(link);
+            Files.deleteIfExists(place);
+        }
+
+        private void read(long now) throws IOException {
             ByteBuffer buffer = ByteBuffer.allocate(1 << 20);
             while (in.read(buffer.clear().put(rest)) > 0) {
                 int end = buffer.position();
@@ -224,16 +284,14 @@ final class Gather {
                 end = end == 0 && !buffer.hasRemaining() ? buffer.position() : end; // one endless line
                 rest = Arrays.copyOfRange(buffer.array(), end, buffer.position());
                 String lines = new String(buffer.array(), 0, end, StandardCharsets.UTF_8).lines()
-                        .map(l -> clean.accept(l, System.currentTimeMillis())).filter(Objects::nonNull)
+                        .map(l -> clean.accept(l, now)).filter(Objects::nonNull)
                         .map(l -> l + "\n").collect(Collectors.joining());
                 if (!Files.exists(target) || Files.size(target) < LOG_MAX) {
                     Files.writeString(target, lines, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
                 }
-            }
-            if (Files.exists(source) && Files.size(source) < in.position()) {
-                in.close();
-                in = null;
-                rest = new byte[0];
+                // always as long and over the old one, so a kill leaves no half of it
+                Files.writeString(place, String.format(Locale.ROOT, "%019d", in.position() - rest.length),
+                        StandardOpenOption.CREATE, StandardOpenOption.WRITE);
             }
         }
     }

@@ -8,8 +8,12 @@ group = 'ua.zentix.osdiag'
 base { archivesName = 'osdiag' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
+// The faults check_play.py asks for: a mod of its own, never in the jar
+sourceSets { play }
+
 neoForge {
     version = project.neo_version
+    addModdingDependenciesTo sourceSets.play
     parchment {
         mappingsVersion = project.parchment_mappings_version
         minecraftVersion = project.parchment_minecraft_version
@@ -37,6 +41,13 @@ tasks.named('processResources', ProcessResources) {
     inputs.property 'version', version
     filesMatching('META-INF/neoforge.mods.toml') { expand version: version }
 }
+
+def playJar = tasks.register('playJar', Jar) {
+    from sourceSets.play.output
+    archiveFileName = 'faults.jar'
+    destinationDirectory = layout.buildDirectory.dir('play')
+}
+tasks.named('assemble') { dependsOn playJar }
 
 repositories { mavenCentral() }
 dependencies {

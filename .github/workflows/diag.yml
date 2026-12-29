@@ -41,7 +41,7 @@ jobs:
         working-directory: diag
         run: |
           sha256sum build/libs/*.jar | tee first.sha256
-          ./gradlew clean jar
+          ./gradlew clean assemble
           sha256sum -c first.sha256
 
       - name: Xvfb, Mesa and portablemc

@@ -7,8 +7,9 @@ receiver and its deployment: [receiver/README.md](receiver/README.md).
 The game writes into `osdiag/<session>/`; a small process beside it (`Companion`, its own JVM, 96 MB of heap at most)
 adds the logs, settings and the graphics card's numbers, and sends the folder as it grows: text every 10 s, then
 pictures, then finished JFR chunks. The receiver's file sizes are the only memory of what was sent, so whatever is cut
-off goes on from there. After the game's end, crash or `kill -9`, the companion sends the rest; if the computer went
-down, the companion of the next run does. Never above 256 KiB/s while a game runs here (128 for an earlier session
+off goes on from there. After the game's end, crash or `kill -9`, the companion sends the rest; if it ended too (the
+computer went down, a launcher's sandbox like Flatpak's or a container took all its processes along), the companion of the
+next run in this folder does, the logs' last lines included. A computer that sleeps only delays it. Never above 256 KiB/s while a game runs here (128 for an earlier session
 beside a newer game), `upload_kib_per_second` after it.
 
 ## A session at the receiver
@@ -19,13 +20,14 @@ means all of it has arrived. **All times are UTC milliseconds of the computer th
 | File | Content |
 |---|---|
 | `info.txt` | start, side, Java, system, memory flags, mods with versions |
-| `session.log` | marks, `<utc_ms> <what>`: start, exit, join, leave, dimension, teleport (over 32 blocks in a tick), death, window focused/unfocused/minimised/hidden, resources and datapacks loading and loaded, commands of operators, heap histograms; one line with the reason for each source that does not work on this computer (`no gpu.csv: …`, `pictures left out …`) |
+| `session.log` | marks, `<utc_ms> <what>`: start, exit, join, leave, dimension, teleport (over 32 blocks in a tick), death, window focused/unfocused/minimised/hidden, resources and datapacks loading and loaded, commands of operators, heap histograms, hangs (`hang: the stop stands for 20 s`, `hang over: …`), `world stopping` and `world stop`, what became of the companion (`the companion ends before all is sent`: it got a signal or no answer for half an hour; `the companion stood for … min`: the computer slept; `taken over …`; if only the last stands there, it was killed); one line with the reason for each source that does not work on this computer (`no gpu.csv: …`, `pictures left out …`) |
 | `clock.csv` | every 10 s: `receiver_minus_here_ms` (add it to this session's times to get the receiver's clock), `round_trip_ms` (the error is at most half of it) |
 | `frames.csv` | client, each second: frames, frame time p50, p95, p99, max; position, dimension, `yaw`, `pitch`; particles, entities, Java heap; the card's time per frame `gpu_p50_ms`, `gpu_max_ms`; free video memory; `sound_sources` in use/limit, short + streamed; `own_max_ms`, `own_sum_ms`: what this mod took from the render thread; `own_parts_max/cpu_ms`: its parts, the dearest first, `part=longest in a frame/of that on the processor`: much of the first and little of the second is waiting (for the card, or for a free processor). On Windows the second is counted in steps of 16 ms |
 | `frametimes.csv` | each second: the length of every frame, and the card's time for every frame (up to 16 frames later), both in 0.1 ms |
 | `hitches.csv` | frames over 100 ms and the camera's place |
 | `state.csv` | client, when it changes: open screen's class, window (focus, size), FPS limit in force and set, V-Sync, render distance, camera (and paused), game mode, what is ridden, interface hidden; card and driver |
-| `sounds.csv` | every sound asked for: id, category, its volume (before the category's slider) and pitch, position, distance to the camera, `started` or `refused` (silent, no free source, stopped by a mod) |
+| `sounds.csv` | every sound asked for: id, category, its volume (before the category's slider) and pitch, position, distance to the camera, `started` or `refused` (silent, no free source, stopped by a mod), and `gain`: what its source has at the card as it starts (`AL_GAIN`: with the category's slider, before the card's own fall with distance, the master volume and other mods' filters; empty when it did not start within 5 s). Once a second a row `playing` for each sound that goes on. Sounds that a mod plays past the game's sound engine are not seen |
+| `stacks/<utc_ms>-<frame\|tick\|stop\|game>.txt` | the stacks of all threads when one frame or tick lasts over 10 s, or a server's stop over 20 s (a dedicated one's until its process is gone); again after 60 and 120 s. Two at once share a file, `tick+frame`; `game`: this mod's writer thread stood, so the whole game or its disk did. At the end: who holds the locks others wait for |
 | `shots/<utc_ms>.jpg` | the world 640 px wide, every 5 s and after a frame over 250 ms, taken before the interface is drawn |
 | `gpu.csv` | NVIDIA, each second: load, video memory, clocks (MHz), temperature, power (W), state; from `nvidia-smi`, without it from the driver's library (NVML, as in Flatpak) in a process of its own |
 | `amdgpu.csv` | AMD on Linux, each second, in the driver's units (bytes, Hz, 0.001 °C, µW) |
@@ -38,7 +40,7 @@ means all of it has arrived. **All times are UTC milliseconds of the computer th
 | `jfr/*/*.jfr` | Java Flight Recorder chunks: thread samples, lock waits, processor load of the game and the machine, memory; events of our mods. While the game runs the newest one is missing |
 | `settings/` | `options.txt` (with the resource packs), `server.properties`, the allowed mods' files of `config/`, `shaderpacks/*.txt`, the world's `serverconfig/`; a changed file comes again as `<name>.<utc_ms>` |
 | `crash/`, `heap-histogram-*.txt` | crash reports and JVM crash logs; what filled a heap over 90 % |
-| `end.txt` | when the game was gone, and how: `clean`, `crashed`, `killed` |
+| `end.txt` | when the game last wrote, and how it ended: `clean`, `crashed`, `killed` |
 
 Events that our mods write as `jdk.jfr.Event` classes are recorded without being named here (`JfrTest`). An event class
 marked `@Enabled(false)` is not.
@@ -58,6 +60,7 @@ cut_ms() { awk -F'[, ]' -v a=$(($(at $1)-$2*1000)) -v b=$(($(at $1)+$2*1000)) '$
 cut_ms 14:09 60 $S/ticks.csv; cut_ms 14:09 60 $S/world.csv; cut_ms 14:09 60 $S/session.log   # what did the server do at 14:09
 ls $C/shots | awk -v t=$(at 15:17) '$1+0>=t-10000 && $1+0<=t+10000'                          # what did the player see at 15:17
 cut_ms 15:17 10 $C/sounds.csv                                                                 # which sounds played
+less $S/stacks/*-stop.txt                                                                     # what a stop waited for: "Server thread"
 jfr print --events jdk.ExecutionSample,jdk.JavaMonitorEnter $S/jfr/*/<chunk>.jfr | less       # where the threads were
 tail -3 $C/clock.csv                                                                          # its clock against the server's
 ```

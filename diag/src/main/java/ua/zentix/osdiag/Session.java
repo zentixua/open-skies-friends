@@ -27,6 +27,7 @@ final class Session {
     private final Path modJar;
     private final Map<String, LineWriter> writers = new ConcurrentHashMap<>();
     private final Set<String> failed = ConcurrentHashMap.newKeySet();
+    final Pulse pulse = new Pulse();
     private Process companion;
     private int companionStarts;
     // kept reachable for the JVM's life: the ring, and the lock by which companions see a running game
@@ -99,12 +100,14 @@ final class Session {
         while (true) {
             try {
                 writers.values().forEach(LineWriter::flush);
+                pulse.write(dir);
                 if (System.getenv("CI") == null && (companion == null || !companion.isAlive()) && companionStarts++ < 3) {
                     companion = startCompanion();
                 }
+                Hangs.answerIfAsked(dir);
                 heap.check(System.currentTimeMillis()).ifPresent(this::note);
             } catch (Throwable t) {
-                fail("companion, heap histogram or writing", t);
+                fail("companion, stacks, heap histogram or writing", t);
             }
             Companion.sleep(1000);
         }

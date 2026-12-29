@@ -18,7 +18,7 @@ class CleanTest {
             .toEpochMilli();
 
     private static String accept(String line) {
-        return new Clean.Log().accept(line, NOW);
+        return new Clean.Log(false).accept(line, NOW);
     }
 
     @Test
@@ -58,7 +58,7 @@ class CleanTest {
 
     @Test
     void linesOfADroppedMessageGoWithIt() {
-        Clean.Log log = new Clean.Log();
+        Clean.Log log = new Clean.Log(false);
         assertNull(log.accept("[23:59:01] [Render thread/INFO]: [CHAT] <A> one", NOW));
         assertNull(log.accept("two", NOW));
         assertNotNull(log.accept("[23:59:02] [Render thread/ERROR]: failed", NOW));

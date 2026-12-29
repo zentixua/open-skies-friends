@@ -83,6 +83,11 @@ final class Clean {
         private static final Pattern SAID = Pattern.compile("\\[[\\w@ ]{1,16}\\] (?!\\[CHAT\\]).*", Pattern.DOTALL);
         private boolean dropping;
 
+        /** From a log's middle: what belongs to a line that was not seen goes, it may be chat. */
+        Log(boolean middle) {
+            dropping = middle;
+        }
+
         /** The line to keep, or null. A line without a time belongs to the one before it. */
         String accept(String line, long now) {
             Matcher head = HEAD.matcher(line);
