@@ -279,8 +279,7 @@ def main():
         a = size(there, "frames.csv")
         check(wait(30, lambda: size(there, "frames.csv") > a), "and it grows")
         check(wait(40, lambda: glob.glob(os.path.join(there, "shots", "*.jpg"))), "a picture arrived during the game")
-        boot.console(srv, "execute at @p run playsound minecraft:entity.experience_orb.pickup master @a ~5 ~ ~",
-                     "execute at @p run playsound minecraft:music_disc.cat record @a ~5 ~ ~ 0.5")
+        boot.console(srv, "execute at @p run playsound minecraft:entity.experience_orb.pickup master @a ~5 ~ ~")
         # a second hang while the first one lasts: both threads are seen
         server_dir, client_dir = os.path.join(work, "server"), os.path.join(work, "client")
         order(server_dir, "tick", 16)
@@ -293,6 +292,9 @@ def main():
         check(wait(60, lambda: stacks(there, "frame")) and names_worker(stacks(there, "frame"), "Render thread"),
               "a frame that hangs: the same")
         check(wait(30, lambda: "hang over: the tick stood for" in text(of_server, "session.log")), "and how long it stood")
+
+        # only now: a stream runs dry and ends while the game hangs
+        boot.console(srv, "execute at @p run playsound minecraft:music_disc.cat record @a ~5 ~ ~ 0.5")
 
         # 2. a receiver that is away, then connections cut in the middle
         proxy.mode = "away"
