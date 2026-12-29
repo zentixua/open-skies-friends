@@ -45,7 +45,7 @@ final class ServerProbe {
     private long tickStart;
     private long lastStart;
     private long windowStart;
-    private long ownMax;
+    private final Own own;
     private long levelStart;
     /** Per dimension: summed and longest tick of this second, in nanoseconds. */
     private final Map<ServerLevel, long[]> levels = new LinkedHashMap<>();
@@ -60,8 +60,9 @@ final class ServerProbe {
 
     ServerProbe(Session session) {
         this.session = session;
+        this.own = new Own(session::note);
         session.writer("ticks.csv").line("utc_ms,ticks,tick_p50_ms,tick_p95_ms,tick_max_ms,start_interval_max_ms,players,"
-                + "loaded_chunks,dimensions_mean/max_ms,own_max_ms,dropped_items");
+                + "loaded_chunks,dimensions_mean/max_ms,own_max_ms,dropped_items,own_parts_max/cpu_ms");
         session.writer("players.csv").line("utc_ms,name,dimension,x,y,z,yaw,pitch,ping_ms,game_mode,vehicle");
         session.writer("world.csv").line("utc_ms,dimension,loaded_chunks,ticking_block_entities,day_time,raining,"
                 + "thundering,entities,types,densest_chunks");
@@ -99,7 +100,7 @@ final class ServerProbe {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void onPost(ServerTickEvent.Post event) {
-        long now = System.nanoTime();
+        long now = own.start();
         if (tickStart == 0) {
             return;
         }
@@ -108,7 +109,9 @@ final class ServerProbe {
         }
         try {
             jumps(event.getServer());
+            own.lap("places");
             count(event.getServer(), now);
+            own.lap("census");
             if (now - windowStart >= 1_000_000_000L) {
                 windowStart = now;
                 second(event.getServer());
@@ -116,7 +119,8 @@ final class ServerProbe {
         } catch (Throwable t) {
             session.fail("server", t);
         }
-        ownMax = Math.max(ownMax, System.nanoTime() - now);
+        own.lap("lines");
+        own.endFrame(now);
     }
 
     private void second(MinecraftServer server) {
@@ -130,11 +134,12 @@ final class ServerProbe {
                 items += e instanceof ItemEntity ? 1 : 0;
             }
         }
+        own.lap("dropped_items");
         StringBuilder dimensions = new StringBuilder();
         levels.forEach((level, t) -> dimensions.append(dimensions.isEmpty() ? "" : " ").append(level.dimension().location())
                 .append('=').append(Stats.csv(t[0] / 1e6 / Math.max(1, count))).append('/').append(Stats.csv(t[1] / 1e6)));
         session.writer("ticks.csv").line(Stats.csv(utc, count, Stats.pct(sorted, 0.5), Stats.pct(sorted, 0.95),
-                Stats.pct(sorted, 1.0), maxInterval, server.getPlayerCount(), chunks, dimensions.toString(), ownMax / 1e6, items));
+                Stats.pct(sorted, 1.0), maxInterval, server.getPlayerCount(), chunks, dimensions.toString(), own.maxMs(), items, own.parts()));
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             session.writer("players.csv").line(Stats.csv(utc, name(p), p.level().dimension().location(), p.getX(), p.getY(),
                     p.getZ(), p.getYRot(), p.getXRot(), p.connection.latency(), p.gameMode.getGameModeForPlayer().getName(),
@@ -142,7 +147,7 @@ final class ServerProbe {
         }
         count = 0;
         maxInterval = 0;
-        ownMax = 0;
+        own.endSecond();
         levels.clear();
     }
 

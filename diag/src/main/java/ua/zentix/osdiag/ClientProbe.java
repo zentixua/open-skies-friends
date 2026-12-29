@@ -35,9 +35,7 @@ final class ClientProbe {
     private int count;
     private long last;
     private long windowStart;
-    private long own;
-    private long ownMax;
-    private long ownSum;
+    private final Own own;
     private final Queue<Asked> sounds = new ConcurrentLinkedQueue<>();
     private final Map<String, String> state = new HashMap<>();
     private Screen screen;
@@ -45,9 +43,10 @@ final class ClientProbe {
     private ClientProbe(Session session) {
         this.session = session;
         this.shots = new Shots(session);
+        this.own = new Own(session::note);
         session.writer("frames.csv").line("utc_ms,frames,frame_p50_ms,frame_p95_ms,frame_p99_ms,frame_max_ms,in_world,x,y,z,"
                 + "dimension,particles,entities,heap_used_mb,yaw,pitch,gpu_p50_ms,gpu_max_ms,video_memory_free_mb,"
-                + "sound_sources,own_max_ms,own_sum_ms");
+                + "sound_sources,own_max_ms,own_sum_ms,own_parts_max/cpu_ms");
         session.writer("frametimes.csv").line("utc_ms,frames_in_0.1ms,gpu_in_0.1ms");
         session.writer("hitches.csv").line("utc_ms,frame_ms,x,y,z");
         session.writer("state.csv").line("utc_ms,what,value");
@@ -70,25 +69,27 @@ final class ClientProbe {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void onFrameStart(RenderFrameEvent.Pre event) {
-        long t = System.nanoTime();
+        own.start();
         gpu.start();
-        own += System.nanoTime() - t;
+        own.lap("card_time");
     }
 
     /** The world, the hand and their effects are drawn, nothing of the interface yet; also with the interface hidden. */
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
     public void onBeforeInterface(RenderGuiEvent.Pre event) {
-        long t = System.nanoTime();
-        shots.capture(t);
-        own += System.nanoTime() - t;
+        shots.capture(own.start());
+        own.lap("pictures");
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void onFrame(RenderFrameEvent.Post event) {
-        long now = System.nanoTime();
+        long now = own.start();
         gpu.end();
+        own.lap("card_time");
         shots.collect();
+        own.lap("pictures");
         focus();
+        own.lap("window");
         if (last != 0) {
             double ms = (now - last) / 1e6;
             if (count < frames.length) {
@@ -96,6 +97,7 @@ final class ClientProbe {
             }
             if (ms >= HITCH_MS) {
                 hitch(ms);
+                own.lap("hitch");
             }
         } else {
             windowStart = now;
@@ -109,13 +111,10 @@ final class ClientProbe {
                 session.fail("frames", t);
             }
             count = 0;
-            ownMax = 0;
-            ownSum = 0;
+            own.endSecond();
         }
-        own += System.nanoTime() - now;
-        ownMax = Math.max(ownMax, own);
-        ownSum += own;
-        own = 0;
+        own.lap("lines");
+        own.endFrame(now);
     }
 
     /** Asked every frame, so that the moment of a return stands beside the first frames after it. */
@@ -147,17 +146,22 @@ final class ClientProbe {
         double[] sorted = Stats.sorted(frames, count);
         double[] gpuSorted = Stats.sorted(gpu.times, gpu.count);
         Runtime rt = Runtime.getRuntime();
+        own.lap("lines");
+        Integer videoMemory = GpuTimer.freeMemoryMb();
+        own.lap("video_memory");
         session.writer("frames.csv").line(Stats.csv(utc, count, Stats.pct(sorted, 0.5), Stats.pct(sorted, 0.95),
                 Stats.pct(sorted, 0.99), Stats.pct(sorted, 1.0), in ? 1 : 0, in ? player.getX() : null,
                 in ? player.getY() : null, in ? player.getZ() : null, in ? level.dimension().location() : null,
                 mc.particleEngine.countParticles(), in ? level.getEntityCount() : 0,
                 (rt.totalMemory() - rt.freeMemory()) >> 20, in ? net.minecraft.util.Mth.wrapDegrees(player.getYRot()) : null,
                 in ? player.getXRot() : null, gpu.count == 0 ? null : Stats.pct(gpuSorted, 0.5),
-                gpu.count == 0 ? null : Stats.pct(gpuSorted, 1.0), GpuTimer.freeMemoryMb(),
-                mc.getSoundManager().getDebugString().replace("Sounds: ", ""), ownMax / 1e6, ownSum / 1e6));
+                gpu.count == 0 ? null : Stats.pct(gpuSorted, 1.0), videoMemory,
+                mc.getSoundManager().getDebugString().replace("Sounds: ", ""), own.maxMs(), own.sumMs(), own.parts()));
         session.writer("frametimes.csv").line(utc + "," + tenths(frames, count) + "," + tenths(gpu.times, gpu.count));
         gpu.count = 0;
+        own.lap("lines");
         state(mc);
+        own.lap("state");
     }
 
     private static String tenths(double[] ms, int count) {
@@ -195,7 +199,7 @@ final class ClientProbe {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void onTick(ClientTickEvent.Post event) {
-        long now = System.nanoTime();
+        own.start();
         try {
             Minecraft mc = Minecraft.getInstance();
             // compared, not taken from ScreenEvent: other mods cancel and replace screens after it
@@ -207,7 +211,7 @@ final class ClientProbe {
         } catch (Throwable t) {
             session.fail("client", t);
         }
-        own += System.nanoTime() - now;
+        own.lap("sounds");
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
