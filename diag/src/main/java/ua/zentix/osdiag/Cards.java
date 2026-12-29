@@ -15,7 +15,8 @@ final class Cards {
             + "temperature.gpu,power.draw,pstate";
     /** One row, "35,10,1234,8188,2100,8000,55,45.23,P0"; what the card does not tell is "[N/A]" or alike. */
     private static final String ROW = "(?:(?:[\\d.]+|\\[[^,]*]),){8}(?:P\\d+|\\[[^,]*])";
-    private static final long SILENT_MS = 30_000;
+    /** Counted in ticks of a second, not on the clock: a computer that slept must not end a healthy source. */
+    private static final int SILENT_TICKS = 30;
 
     /** A driver's files, seen from /sys/class/drm/card0, and the table they go into. */
     private record Table(String name, String columns, List<String> paths) {
@@ -36,7 +37,7 @@ final class Cards {
     private Map<Path, Table> cards;
     private volatile Process process;
     private volatile String reading = "";
-    private volatile long silentSince;
+    private volatile int silentTicks;
     private volatile boolean closed;
 
     Cards(Path dir) {
@@ -98,7 +99,7 @@ final class Cards {
         Process p = new ProcessBuilder(command).redirectErrorStream(true).start();
         p.getOutputStream().close();
         reading = name;
-        silentSince = System.currentTimeMillis();
+        silentTicks = 0;
         process = p;
         if (closed) {
             stop();
@@ -113,10 +114,11 @@ final class Cards {
                         rows = true;
                         Companion.mark(dir, "gpu.csv from " + name + (why.isEmpty() ? "" : " (" + String.join("; ", why) + ")"));
                     }
-                    silentSince = System.currentTimeMillis();
+                    silentTicks = 0;
                     Companion.append(dir.resolve("gpu.csv"), "utc_ms," + FIELDS, System.currentTimeMillis() + "," + row);
                 } else if (said == null && line.matches(".*[A-Za-z].*")) {
-                    said = line.substring(0, Math.min(200, line.length()));
+                    String clean = Clean.line(line); // before the cut, which could leave a part of a path
+                    said = clean.substring(0, Math.min(200, clean.length()));
                 }
             }
         } finally {
@@ -131,9 +133,8 @@ final class Cards {
 
     void tick() throws IOException {
         Process p = process;
-        if (p != null && System.currentTimeMillis() - silentSince > SILENT_MS) {
-            Companion.mark(dir, reading + " says nothing for " + SILENT_MS / 1000 + " s: stopped");
-            silentSince = System.currentTimeMillis();
+        if (p != null && ++silentTicks == SILENT_TICKS) {
+            Companion.mark(dir, reading + " says nothing for " + SILENT_TICKS + " s: stopped");
             p.destroyForcibly();
         }
         if (cards == null) {

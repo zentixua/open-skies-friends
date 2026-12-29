@@ -148,7 +148,7 @@ final class Gather {
 
     /** With no receiver for hours the oldest pictures go. */
     private void boundPictures() throws IOException {
-        List<Path> shots = list(dir.resolve("shots"));
+        List<Path> shots = list(dir.resolve("shots")).stream().filter(p -> p.toString().endsWith(".jpg")).toList();
         for (int i = 0; i < shots.size() - PICTURES_MAX; i++) {
             Files.deleteIfExists(shots.get(i));
         }
