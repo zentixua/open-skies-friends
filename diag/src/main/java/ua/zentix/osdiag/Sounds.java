@@ -3,6 +3,7 @@ package ua.zentix.osdiag;
 import com.mojang.blaze3d.audio.Channel;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.client.sounds.ChannelAccess;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -93,14 +94,22 @@ final class Sounds {
     private void playing(Minecraft mc, Vec3 ear) {
         Set<SoundInstance> now = Collections.newSetFromMap(new IdentityHashMap<>());
         long utc = System.currentTimeMillis();
-        mc.getSoundManager().soundEngine.instanceToChannel.forEach((s, source) -> {
+        var engine = mc.getSoundManager().soundEngine;
+        Map<ChannelAccess.ChannelHandle, String> lines = new LinkedHashMap<>();
+        engine.instanceToChannel.forEach((s, source) -> {
             now.add(s);
             if (playing.contains(s)) {
-                String line = line(utc, s, ear, "playing");
-                source.execute(channel -> write(line, gain(channel)));
+                lines.put(source, line(utc, s, ear, "playing"));
             }
         });
         playing = now;
+        if (!lines.isEmpty()) { // the sound thread is woken once for all of them
+            engine.executor.execute(() -> lines.forEach((source, line) -> {
+                if (source.channel != null) { // else it has ended meanwhile
+                    write(line, gain(source.channel));
+                }
+            }));
+        }
     }
 
     private static String line(long utc, SoundInstance s, Vec3 ear, String result) {
