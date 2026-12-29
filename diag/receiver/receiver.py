@@ -300,7 +300,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             s.files += new
         self.answer(200, X_Size=size + len(body))
 
-    def finish(self, name):
+    def finish_session(self, name):
         if self.length(0) == 0:
             s = self.server.store.session(name, create=False)
             if s is None:
@@ -339,7 +339,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.handle_request([(re.compile("/time"), Handler.clock), (LIST, Handler.sizes)])
 
     def do_POST(self):  # noqa: N802
-        self.handle_request([(FILE, Handler.append), (FINISH, Handler.finish)])
+        self.handle_request([(FILE, Handler.append), (FINISH, Handler.finish_session)])
 
     def do_PUT(self):  # noqa: N802
         self.handle_request([(ZIP, Handler.zip)])
