@@ -16,16 +16,26 @@ final class GpuTimer {
     private long started;
     private long read;
     private boolean open;
+    private boolean noMemory;
 
-    void start() {
+    private final Session session;
+
+    GpuTimer(Session session) {
+        this.session = session;
+    }
+
+    /** Without "on" this frame goes unmeasured; what is under way is still read. */
+    void start(boolean on) {
         if (queries == null) {
             queries = new int[RING * 2];
-            if (GL.getCapabilities().OpenGL33) {
+            if (GL.getCapabilities().OpenGL33 && glGetQueryi(GL_TIMESTAMP, GL_QUERY_COUNTER_BITS) > 0) {
                 glGenQueries(queries);
+            } else {
+                session.note("no gpu_p50_ms, gpu_max_ms: the driver has no time stamps (OpenGL 3.3)");
             }
         }
         // not without OpenGL 3.3, nor with a card further behind than the ring
-        open = queries[0] != 0 && started - read < RING;
+        open = on && queries[0] != 0 && started - read < RING;
         if (open) {
             glQueryCounter(queries[(int) (started % RING) * 2], GL_TIMESTAMP);
         }
@@ -52,7 +62,7 @@ final class GpuTimer {
     }
 
     /** Free video memory as the driver tells it; null where it does not. */
-    static Integer freeMemoryMb() {
+    Integer freeMemoryMb() {
         var caps = GL.getCapabilities();
         int[] kb = new int[4];
         if (caps.GL_NVX_gpu_memory_info) {
@@ -60,6 +70,10 @@ final class GpuTimer {
         } else if (caps.GL_ATI_meminfo) {
             glGetIntegerv(ATIMeminfo.GL_TEXTURE_FREE_MEMORY_ATI, kb);
         } else {
+            if (!noMemory) {
+                noMemory = true;
+                session.note("no video_memory_free_mb: the driver does not tell it");
+            }
             return null;
         }
         return kb[0] >> 10;

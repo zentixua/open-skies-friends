@@ -23,6 +23,8 @@ neoForge {
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.compilerArgs += ['-Xlint:all', '-Werror']
+    // Strings joined by plain code: the usual way links each place at its first run, milliseconds on a weak computer's frame
+    options.compilerArgs += '-XDstringConcat=inline'
 }
 
 // Same bytes from the same sources: the jar committed in jars/ can be rebuilt and compared

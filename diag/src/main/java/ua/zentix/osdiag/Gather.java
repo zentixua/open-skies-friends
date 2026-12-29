@@ -1,6 +1,5 @@
 package ua.zentix.osdiag;
 
-import java.io.BufferedReader;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
@@ -31,17 +30,14 @@ final class Gather {
             "clumps", "okzoomer", "notenoughanimations", "skinlayers", "3dskinlayers", "flashback", "vista", "moonlight",
             "neoforge", "fml", "forge");
     private static final Pattern SECRET_NAME = Pattern.compile("(?i).*(" + Clean.SECRET_WORD + ").*");
-    private static final String GPU_FIELDS = "utilization.gpu,utilization.memory,memory.used,memory.total,clocks.gr,"
-            + "clocks.mem,temperature.gpu,power.draw,pstate";
-    private static final List<String> AMD_FIELDS = List.of("gpu_busy_percent", "mem_info_vram_used", "mem_info_vram_total",
-            "freq1_input", "freq2_input", "temp1_input", "power1_average");
 
     private final Path gameDir;
     private final Path dir;
     private final List<Tail> tails = new ArrayList<>();
     private final Map<Path, String> settings = new HashMap<>();
     private long nextSettings;
-    private volatile Process nvidia;
+    /** null on a server: it draws nothing. */
+    private final Cards cards;
 
     Gather(Path gameDir, Path dir, boolean server) {
         this.gameDir = gameDir;
@@ -49,10 +45,7 @@ final class Gather {
         for (String log : List.of("latest.log", "debug.log")) {
             tails.add(new Tail(gameDir.resolve("logs").resolve(log), dir.resolve("logs").resolve(log)));
         }
-        if (!server) {
-            Thread.ofPlatform().daemon().start(this::readNvidia);
-            Runtime.getRuntime().addShutdownHook(new Thread(this::stopNvidia));
-        }
+        cards = server ? null : new Cards(dir);
     }
 
     void tick() {
@@ -62,18 +55,22 @@ final class Gather {
             guarded("settings", this::settings);
             guarded("pictures", this::boundPictures);
         }
-        guarded("amdgpu", this::amdgpu);
+        if (cards != null) {
+            guarded("graphics card", cards::tick);
+        }
     }
 
     /** The game is gone: the last lines, the crash files, how it ended. */
     void close() {
-        stopNvidia();
+        if (cards != null) {
+            cards.close();
+        }
         tick();
         closeLate(gameDir, dir);
     }
 
     static void closeLate(Path gameDir, Path dir) {
-        guarded("closing", () -> {
+        guarded(dir, "closing", () -> {
             long start = Companion.number(dir, "start_utc_ms=");
             for (Path from : List.of(gameDir.resolve("crash-reports"), gameDir)) {
                 for (Path p : list(from)) {
@@ -86,8 +83,8 @@ final class Gather {
                 }
             }
         });
-        guarded("last chunk", () -> endChunk(dir));
-        guarded("end", () -> {
+        guarded(dir, "last chunk", () -> endChunk(dir));
+        guarded(dir, "end", () -> {
             String how = Files.isDirectory(dir.resolve("crash")) ? "crashed"
                     : Files.exists(dir.resolve(Companion.EXITED)) ? "clean" : "killed";
             Files.writeString(dir.resolve("end.txt"), System.currentTimeMillis() + " " + how + "\n");
@@ -151,52 +148,13 @@ final class Gather {
 
     /** With no receiver for hours the oldest pictures go. */
     private void boundPictures() throws IOException {
-        List<Path> shots = list(dir.resolve("shots"));
+        List<Path> shots = list(dir.resolve("shots")).stream().filter(p -> p.toString().endsWith(".jpg")).toList();
         for (int i = 0; i < shots.size() - PICTURES_MAX; i++) {
             Files.deleteIfExists(shots.get(i));
         }
     }
 
-    /** The driver's own tool in one long-running loop; absent on other cards. */
-    private void readNvidia() {
-        try {
-            nvidia = new ProcessBuilder("nvidia-smi", "--query-gpu=" + GPU_FIELDS, "--format=csv,noheader,nounits", "-l", "1")
-                    .redirectError(ProcessBuilder.Redirect.DISCARD).start();
-            try (BufferedReader r = nvidia.inputReader()) {
-                for (String line = r.readLine(); line != null; line = r.readLine()) {
-                    Companion.append(dir.resolve("gpu.csv"), "utc_ms," + GPU_FIELDS,
-                            System.currentTimeMillis() + "," + line.replace(", ", ","));
-                }
-            }
-        } catch (IOException e) {
-            // no NVIDIA driver here
-        }
-    }
-
-    private void stopNvidia() {
-        Process p = nvidia;
-        if (p != null) {
-            p.destroy();
-        }
-    }
-
-    /** The AMD driver on Linux gives its numbers as files, each in the unit of its own. */
-    private void amdgpu() throws IOException {
-        for (Path card : list(Path.of("/sys/class/drm"))) {
-            Path device = card.resolve("device");
-            if (card.getFileName().toString().matches("card\\d+") && Files.exists(device.resolve("gpu_busy_percent"))) {
-                Path sensors = list(device.resolve("hwmon")).stream().findFirst().orElse(device);
-                List<Object> row = new ArrayList<>(List.of(System.currentTimeMillis(), card.getFileName().toString()));
-                for (String n : AMD_FIELDS) {
-                    Path file = (Files.exists(device.resolve(n)) ? device : sensors).resolve(n);
-                    row.add(Files.isReadable(file) ? Files.readString(file).trim() : null);
-                }
-                Companion.append(dir.resolve("amdgpu.csv"), "utc_ms,card," + String.join(",", AMD_FIELDS), Stats.csv(row.toArray()));
-            }
-        }
-    }
-
-    private static List<Path> list(Path folder) throws IOException {
+    static List<Path> list(Path folder) throws IOException {
         if (!Files.isDirectory(folder)) {
             return List.of();
         }
@@ -209,19 +167,23 @@ final class Gather {
         return new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
     }
 
-    /** Parts whose failure is in the log already. */
+    /** Sessions with the parts whose failure is in their session.log already. */
     private static final Set<String> FAILED = ConcurrentHashMap.newKeySet();
 
     private interface Part {
         void run() throws Exception;
     }
 
-    private static void guarded(String part, Part p) {
+    private void guarded(String part, Part p) {
+        guarded(dir, part, p);
+    }
+
+    private static void guarded(Path dir, String part, Part p) {
         try {
             p.run();
         } catch (Throwable e) {
-            if (FAILED.add(part)) {
-                Companion.log(part + " failed: " + e);
+            if (FAILED.add(dir.getFileName() + part)) {
+                Companion.mark(dir, part + " failed: " + e);
             }
         }
     }
