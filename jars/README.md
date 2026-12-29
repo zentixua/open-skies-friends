@@ -5,9 +5,9 @@ is committed here, outside `pack/`, and its `pack/mods/*.pw.toml` downloads it f
 commit that added it. When the mod's public release is out, the `.pw.toml` switches to the release file and the jar
 here is deleted.
 
-- `osdiag-1.0.2.jar`: Open Skies Diagnostics 1.0.2, the friends' pack's own debug recorder (source `diag/`, built
+- `osdiag-1.1.0.jar`: Open Skies Diagnostics 1.1.0, the friends' pack's own debug recorder (source `diag/`, built
   with `cd diag && ./gradlew build`; README.md, "Отладка"). It has no public release: it stays here.
-  sha256 `8cb73d9ec03dbe7973a2376ffb8622e891f68cb5dd9a482c3f51073349b7496a`.
+  sha256 `deb0d18d33924499ffb9905984bfdcb97495113778c7fe7b56d08aacd0e2e917`.
 - `incoming-`, `zentix_explosions-` and `zentix_fires-4.0.0-dev+69afb29b38.jar`: Incoming 4.0.0 before its release and the
   explosions and fires mods over the same libraries, built from incoming `main` 69afb29b. All three come from one commit.
   Pinned in the pack: the automatic update must not bring Incoming 3.15.2 back. When 4.0.0 is out, `incoming.pw.toml`
