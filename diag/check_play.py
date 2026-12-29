@@ -211,6 +211,7 @@ def main():
         there = os.path.join(inbox, os.path.basename(first))
 
         # 1. it grows while the game runs
+        time.sleep(3)  # a teleport is seen against the place of the tick before, in the tick of joining there is none
         boot.console(srv, "gamemode creative " + PLAYER, f"op {PLAYER}", "time set 6000", f"say {CANARY}",
                      f"tp {PLAYER} 300 120 300", *(["execute at @p run summon item ~ ~-3 ~ {PickupDelay:32767,Item:{id:\"stone\",count:64}}"] * 500))
         check(wait(60, lambda: size(there, "frames.csv")), "the client's data is at the receiver during the game")
