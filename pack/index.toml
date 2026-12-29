@@ -73,7 +73,7 @@ metafile = true
 
 [[files]]
 file = "mods/almighty.pw.toml"
-hash = "e370c058a1c23ab191a62b5df119ccbc5afc95f7c145c7d8577b236e7052884f"
+hash = "1503f71c8f2367ebf4a695f2ef10e495a693a9ff422658d88abeb1dc4d59fc30"
 metafile = true
 
 [[files]]
@@ -389,6 +389,11 @@ metafile = true
 [[files]]
 file = "mods/mouse-tweaks.pw.toml"
 hash = "6bc414cc0f2d4c078fe83f384d786343f701f371d657c5279b5b0df1595804bd"
+metafile = true
+
+[[files]]
+file = "mods/neo-ledger.pw.toml"
+hash = "c34afe4d2ab0352c58fe72e73fcd5c71aa24164edddac1d7857c93e81e7d6dec"
 metafile = true
 
 [[files]]
