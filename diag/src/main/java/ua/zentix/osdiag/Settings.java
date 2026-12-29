@@ -7,18 +7,19 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
 
-/** config/osdiag.properties; read in the mod constructor, before NeoForge configs exist. A missing file disables it. */
+/**
+ * config/osdiag.properties, read by the mod's constructor (before NeoForge configs exist) and by the companion. A
+ * missing file disables the mod.
+ */
 record Settings(boolean enabled, String uploadUrl, String uploadKey, long jfrMaxMb, int keepSessions,
                 long uploadBytesPerSecond) {
 
-    static Settings load(Path gameDir) {
+    static Settings load(Path gameDir) throws IOException {
         Path file = gameDir.resolve("config").resolve("osdiag.properties");
         Properties p = new Properties();
         if (Files.isRegularFile(file)) {
             try (Reader r = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
                 p.load(r);
-            } catch (IOException e) {
-                OsDiag.LOG.warn("Can't read {}: {}", file, e.toString());
             }
         }
         return new Settings(

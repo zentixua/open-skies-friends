@@ -13,7 +13,7 @@ import org.slf4j.LoggerFactory;
 import java.nio.file.Path;
 
 /**
- * Debug recording for the friends' pack. Every part is guarded: a failure here logs one line and never breaks the game.
+ * The black box of the friends' pack: what it records and where is in diag/README.md. Every part is guarded: a failure here logs one line and never breaks the game.
  */
 @Mod(OsDiag.ID)
 public final class OsDiag {
@@ -30,11 +30,11 @@ public final class OsDiag {
             }
             Path modJar = ModList.get().getModFileById(ID).getFile().getFilePath();
             boolean client = FMLEnvironment.dist == Dist.CLIENT;
-            Session session = Session.start(gameDir, settings, modJar, client ? "client" : "server");
-            HeapWatch.install(session);
+            Session session = Session.start(gameDir, settings, modJar, client ? "client" : "server",
+                    client ? ClientProbe.playerName() : "");
             NeoForge.EVENT_BUS.register(new ServerProbe(session));
             if (client) {
-                ClientProbe.register(session);
+                ClientProbe.register(session, modBus);
             }
         } catch (Throwable t) {
             LOG.error("Not started", t);
