@@ -367,9 +367,16 @@ def client(a):
                 report(dest, log)
                 sys.exit(f"client did not join (exit code {proc.returncode}, {time.monotonic() - started:.0f} s)")
             print(f"client: {joined.group(1)} {where} {time.monotonic() - started:.0f} s after launch")
-            # Stay in the world for --stay more seconds: render chunks and start mods that need a loaded world.
+            # Stay in the world for --stay more seconds: render chunks and start mods that need a loaded world. On a
+            # server they count from the start of the recording: the server sees the join long before a client without
+            # a card draws its first frame.
+            recording = os.path.join(dest, "flashback", "temp", "recording")
             end = time.monotonic() + a.stay
-            while time.monotonic() < end:
+            waiting = bool(a.server)
+            deadline = end + 120
+            while time.monotonic() < (deadline if waiting else end):
+                if waiting and os.path.isdir(recording) and os.listdir(recording):
+                    waiting, end = False, time.monotonic() + a.stay
                 with open(log, errors="replace") as f:
                     text = f.read()
                 crashed = FAILED.search(text)
@@ -385,11 +392,9 @@ def client(a):
                     report(dest, log)
                     sys.exit(f"client crashed {where} (exit code {proc.returncode})")
                 time.sleep(1)
-            if a.server:
-                recording = os.path.join(dest, "flashback", "temp", "recording")
-                if not (os.path.isdir(recording) and os.listdir(recording)):
-                    report(dest, log)
-                    sys.exit("Flashback did not start recording")
+            if waiting:
+                report(dest, log)
+                sys.exit("Flashback did not start recording")
         finally:
             stop_group(proc)
     finally:
