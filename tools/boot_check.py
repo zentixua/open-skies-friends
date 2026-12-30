@@ -72,7 +72,8 @@ JOINED = re.compile(r"\]: (\S+) joined the game")
 # Disconnecting from the server ends Flashback recording (automaticallyFinish); its directory remains until saving.
 LEFT = re.compile(r"\]: \S+ lost connection: (.*)")
 # "Unreported exception thrown!": client crash outside the main loop (Flashback recording thread); the report comes later.
-FAILED = re.compile(r"Mod loading has failed|Loading errors encountered|Preparing crash report|"
+FAILED = re.compile(r"Mod loading has failed|Loading errors encountered|Preparing crash report|Crash report saved to|"
+                    r"Missing or unsupported mandatory dependencies|"
                     r"Failed to start the minecraft server|Unreported exception thrown!")
 
 
