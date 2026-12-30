@@ -1,9 +1,9 @@
 name = "Incoming"
-filename = "incoming-4.0.0-dev+90193c94dc.jar"
+filename = "incoming-4.0.0-dev+cf323664dd.jar"
 side = "both"
 pin = true
 
 [download]
-url = "https://raw.githubusercontent.com/zentixua/open-skies-friends/8c05879dd024316b91f785392a5d37e7fde06050/jars/incoming-4.0.0-dev%2B90193c94dc.jar"
+url = "https://raw.githubusercontent.com/zentixua/open-skies-friends/1f34aea89e3b1fba5061aaf1ce36424a652a5b17/jars/incoming-4.0.0-dev%2Bcf323664dd.jar"
 hash-format = "sha256"
-hash = "da9dce4b85ae3365b22c9054e5e3568a2d42a04f0415c67ce209361d6b507418"
+hash = "ef154267232e58f98c0404391af37a79c164040168a0d30baee25ac9b11f6bbf"
