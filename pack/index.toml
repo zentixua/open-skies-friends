@@ -293,7 +293,7 @@ metafile = true
 
 [[files]]
 file = "mods/incoming.pw.toml"
-hash = "1c80557c52d24597bcf7c3c160358d40d2dea1979f9bc1ad23eb56a38a63e02d"
+hash = "3c1175e53abce7c7f70764754c92651da275678f76ba0713ff69e5e4ee690aed"
 metafile = true
 
 [[files]]
@@ -603,12 +603,12 @@ metafile = true
 
 [[files]]
 file = "mods/zentix-explosions.pw.toml"
-hash = "6a64c132f2c28d678237dfbd1c81b0b5f88d88b878c8cbb6fb9c867a25a100d1"
+hash = "9cc18e69cf02db6da8ee6022cc34799349c066b5fab653dea9a5ae452877a459"
 metafile = true
 
 [[files]]
 file = "mods/zentix-fires.pw.toml"
-hash = "965b527128d14aad6c27032fe7d56802af5c54b6c1668f424d83ebd14330e2b6"
+hash = "bd99f917038ac835091bc9ce131f2e929563e9481fef458e9552b8e5651602cd"
 metafile = true
 
 [[files]]
