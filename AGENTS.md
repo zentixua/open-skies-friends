@@ -80,17 +80,25 @@ tools/pack_dir.py        ← game directory from pack/ without Prism (mods check
                            docs/team/ — their references. Readers: claude.ai project threads (this repository as a
                            project repository), the laptop-agents hook (laptop clone /mnt/data/projects/open-skies-friends)
 tools/check_loader.py    ← every mod (including nested jars) accepts the NeoForge version in pack.toml; a CI step
-tools/boot_check.py      ← the modpack boots from scratch: server reaches "Done", client enters a world, client on
-                           this server records a Flashback replay; CI job "Запуск с нуля" (client: Xvfb and Mesa);
+tools/boot_check.py      ← the modpack boots from scratch: server reaches "Done", a client joins it and records a
+                           Flashback replay; CI job "Запуск с нуля" (Xvfb and Mesa); singleplayer (--world) by hand;
                            manually: client in Incoming's nested KWin (see the script header)
 tools/check_keys.py      ← the key layout (config/defaultoptions/keybindings.txt) covers every key the client registers
                            and no two actions fire on one key; boot_check.py --keys in "Запуск с нуля" (tools/keydump)
 .github/workflows/build.yml  ← CI "Сборка модов": fresh index, .mrpack and Prism instance (artifact open-skies);
-                               and "Запуск с нуля" (boot_check.py); a new version on main becomes release v<version>
-                               with these files only if both pass (notes: README's version table row and
+                               and "Запуск с нуля" (boot_check.py); see "CI" below; a new version on main becomes
+                               release v<version> with these files (notes: README's version table row and
                                docs/releases/<version>.en.md); on pack-update it also moves the checked update to main
 .github/workflows/update.yml ← automatic updates (tools/update_pack.py), see "People and rules"
+.github/workflows/diag.yml   ← diag/ builds and its tests, only when it changes; its long play with a client by hand and
+                               when a PR changes its jar in jars/
 ```
+
+**CI** takes as long as at other projects: under a minute for an ordinary PR. "Запуск с нуля" (about 5 minutes) runs only
+when a PR changes `pack/`, `jars/` or the check itself, and on every automatic update; a skipped check counts as green.
+A draft is not checked (ask: run `build` by hand on its branch), and a merged tree is not checked again on `main`, so
+bring a PR that changes `pack/` up to date with `main` before merging it. A new check that takes minutes does not go
+into every PR.
 
 Modpack address for packwiz-installer: `https://raw.githubusercontent.com/zentixua/open-skies-friends/main/pack/pack.toml`.
 Instances and servers still on the old addresses (`zentixua/open-skies/…`, or `zentixua/airstrike-pack/…`, which
