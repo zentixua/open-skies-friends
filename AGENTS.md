@@ -47,7 +47,7 @@ Modrinth mod that is not pinned, the public ones included.
   which Incoming's and Almighty's GameTests pin (update them by hand in a PR together with the mods' dev pins); Almighty,
   whose pre-releases `releases/latest` does not see; MapSyncer, kept on its tested beta; and
   Incoming, Zentix Explosions and Zentix Fires while they are test jars of 4.0.0 (`jars/README.md`: all three of one
-  incoming commit, changed together); Neo-Ledger, whose version 1.3.5 names several files,
+  incoming commit, changed together); MixAuth, whose bot login Almighty supports by version; Neo-Ledger, whose version 1.3.5 names several files,
   some of them broken: Almighty's compatibility page names the tested one. A mod on a
   release never moves to a beta or alpha (`update_pack.py stable`): Sodium pairs with Iris, and a Sodium build Iris does
   not support yet breaks shaders.

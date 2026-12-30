@@ -102,7 +102,7 @@ Procedures: the `game-servers` skill. Live state (ports in use, settings, golden
   warning in the log is expected.
   `config/almighty/policy.toml` has `identity = "offline"` (Artem, 04.12 and 07.12):
   with `online-mode=false` the default `auto` verifies nobody, so even the owner would be a guest; the whitelist and
-  TrueUUID guard logins, so names are trusted (applies live with console `almighty reload`). The owner is set in the
+  MixAuth guard logins, so names are trusted (applies live with console `almighty reload`). The owner is set in the
   server console (`almighty owner add ZentixUA`); rights and tone Artem gives the GM himself, in words.
   Claude account: Artem's claude2 or claude3, whichever has quota. Their `claude setup-token` tokens are
   `~/.config/almighty-gm/claude2.token` and `claude3.token` (Artem's; never opened, printed or copied);
@@ -122,9 +122,10 @@ Procedures: the `game-servers` skill. Live state (ports in use, settings, golden
   `logAdminCommands`, `showDeathMessages`, `announceAdvancements`, `reducedDebugInfo`) differ from vanilla; switch,
   reset and new set those gamerules to vanilla and refuse a map without `xaeromap.txt` or with a stale store. The hourly user timer `maps-prep.timer` (`maps prep`) rebuilds stale stores of inactive maps and goldens on
   the hidden prep server 25572, never on 25565 or the active map, and skips its run while anything else holds 25572.
-- online-mode=false + TrueUUID (licensed players verified via Mojang, unknown names offline only), whitelist, op only
-  ZentixUA; plain offline mode on a public IP is unsafe. A new player gets the right UUID in
-  `config/trueuuid-registry.json` (Artem's brother plays with an offline UUID registered there). The Crafty panel is tailnet-only; its admin
+- online-mode=false + MixAuth (README, the login section): a licence is checked by Mojang, everyone else has a password; whitelist by
+  UUID. A name without a licence gets its password (`auth setpassword <uuid> …`) before anyone can join under it. Passwords are typed by
+  Artem or the player, never by us and never in a file. `start.sh` refuses to start the server without the MixAuth jar: without it
+  names without a licence, owners among them, are open to anyone. The Crafty panel is tailnet-only; its admin
   password file is never copied.
 - Stops, restarts, world resets or deletions of any server, and starting a public one, need Artem's own line in the
   working thread.

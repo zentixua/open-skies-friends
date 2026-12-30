@@ -1,0 +1,7 @@
+# Dedicated server only (README, the login section). Everything else is MixAuth's default.
+[offline_login]
+	min_password_length = 6
+	trusted_login_window_hours = 0
+
+[localization]
+	default_language = "ru_ru"

@@ -25,6 +25,10 @@ file = "config/mapsyncer-server.toml"
 hash = "35c9a015174e6b42d276e2dca2c5cd84c8a40840df6aecb638fc1cb685ec04fc"
 
 [[files]]
+file = "config/mixauth-server.toml"
+hash = "bd3bc377a3c8650230ec83dda514663945943205bb798005e064aa6aa21519a8"
+
+[[files]]
 file = "config/moreculling.toml"
 hash = "2704aa71d40b744fa4f4ac0bd37cbb787dbf50d8404015ac5ae331245f95afb9"
 
@@ -293,7 +297,7 @@ metafile = true
 
 [[files]]
 file = "mods/incoming.pw.toml"
-hash = "6f7210d6aec8235bdd30fecc88a1f1b1048cf6f8c56fe0d7db392156d6b12cc3"
+hash = "81ecb857133516b5c42b862cf5ae72d06725702892733517a83d72b05f2ae55b"
 metafile = true
 
 [[files]]
@@ -369,6 +373,11 @@ metafile = true
 [[files]]
 file = "mods/mezzconfig.pw.toml"
 hash = "300d0f4c19cf41ec5e95c5b9c8f71b07721bdb4cd0375201a037755ddecd7113"
+metafile = true
+
+[[files]]
+file = "mods/mixauth.pw.toml"
+hash = "bfe0b362fe5b3a2453184cd3c1ae6c9ef11f0b10636627c35aaf7e6995d6499f"
 metafile = true
 
 [[files]]
@@ -513,7 +522,7 @@ metafile = true
 
 [[files]]
 file = "mods/trueuuid.pw.toml"
-hash = "3bc9931298a82fa0401161ab83c5bb1584424b404606eabda9f0ffcd66d083fa"
+hash = "52e9d752ca409408ddc6fc12ca715edd2abe709ebfea94f7503911edf4864510"
 metafile = true
 
 [[files]]
@@ -603,12 +612,12 @@ metafile = true
 
 [[files]]
 file = "mods/zentix-explosions.pw.toml"
-hash = "3845f9e8ac96b92627c526c2150a3a26a65c4d604a23366fe5f9650201263a1b"
+hash = "37db4b0ba333823b5d4cc8a91a83e51aaee59b44a30f5ea0cd784311435a5062"
 metafile = true
 
 [[files]]
 file = "mods/zentix-fires.pw.toml"
-hash = "8da11273b3af34ef51456c3c2f9660a6f4aad200d0195a04f6dc1f3a5b87ade1"
+hash = "0a38f3b661b32cb3a43cce6f35c30b03aad80fee5296f3f243c6fbbf27bd6441"
 metafile = true
 
 [[files]]
