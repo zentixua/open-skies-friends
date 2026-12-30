@@ -42,7 +42,7 @@ hash = "63ba7034fdf1f45f1b40798d3212f8d838f7c299fbe5795075fbafe1e2265192"
 
 [[files]]
 file = "config/sound_physics_remastered/sound_rates.properties"
-hash = "86bde84f721e152b4efdeca2a38bd3ab23cad7b98375fc162a453d7d2e0cd174"
+hash = "f5cd77434174c7d572d5a4730005aae734d3aa53a83a36752b864510dafd0444"
 
 [[files]]
 file = "config/subtle_effects/general.toml"
@@ -73,7 +73,7 @@ metafile = true
 
 [[files]]
 file = "mods/almighty.pw.toml"
-hash = "1503f71c8f2367ebf4a695f2ef10e495a693a9ff422658d88abeb1dc4d59fc30"
+hash = "1c17b9bcb68c019c52b47131c5b193da935f4301b4d6551ab77261167405bbd9"
 metafile = true
 
 [[files]]
@@ -293,7 +293,7 @@ metafile = true
 
 [[files]]
 file = "mods/incoming.pw.toml"
-hash = "78f037d58f52cf3c2c3e2c70864d9e314880bf90e5fc1897bc3a12f6d552b714"
+hash = "9ff8a38c37548e35b6af857c43adc6a0688802a0c88177d961f09e6761ddd723"
 metafile = true
 
 [[files]]
@@ -418,7 +418,7 @@ metafile = true
 
 [[files]]
 file = "mods/osdiag.pw.toml"
-hash = "e43f9a2a95196b72a6fc956219c07f6db2bb181efd66c6fbfd8f7a88e4383282"
+hash = "0172382e4c37ca7f2b2b6083f1f0f868ae8272a60fda185b843d17ab5e8e7582"
 metafile = true
 
 [[files]]
@@ -603,12 +603,12 @@ metafile = true
 
 [[files]]
 file = "mods/zentix-explosions.pw.toml"
-hash = "6f544bd2fdebc70e3b15f8b8ccdb8f31b8fb6218ebca9dce57a6589d198f387f"
+hash = "5d54d133dc3cc8d017960f0256f4308f37367f7f9b93f6ea42d28c43d05ec354"
 metafile = true
 
 [[files]]
 file = "mods/zentix-fires.pw.toml"
-hash = "e76c1a3bf63728da36df6c1c51d5b46f05e66a156eb672217ee030f0d87070d5"
+hash = "40bf4c5d1032ab64cb861ad103d2b3c97e694cdeab0929fea8416429a5b12da8"
 metafile = true
 
 [[files]]
