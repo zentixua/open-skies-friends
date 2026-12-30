@@ -15,3 +15,6 @@ here is deleted.
   sha256 `9b1d6a46cf91ae114b2780e5a25b511f019a0cde549f20bf881954a9c1e8ebb0` incoming-4.0.0-dev+a1c5b7a355.jar
   sha256 `920105b21b6b82d18c93c41b89a9d225a94d8ca2d79ef85089257cec900eff81` zentix_explosions-4.0.0-dev+a1c5b7a355.jar
   sha256 `2c129c279ee99237255bdcab5e032d19825a03cc36d119107958927271d0ca94` zentix_fires-4.0.0-dev+a1c5b7a355.jar
+
+Almighty (test build of 1.0.0, handed over before its release; the file keeps the name of alpha.6 so that it replaces it):
+sha256 `3b7989a378ae2700403f69d9f9abec1c3776dde1f6a737fa76f492ea6d7d74ca` almighty-1.0.0-alpha.6+1.21.1-neoforge.jar
