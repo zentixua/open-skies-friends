@@ -1,20 +1,21 @@
 #!/usr/bin/env python3
-"""Boot the pack in a fresh location: server to "Done", client to world entry. CI step and manual check.
+"""Boot the pack in a fresh location: server to "Done", client to world entry. CI step (the second form) and manual check.
 
   python3 tools/boot_check.py server run/boot/server
-  python3 tools/boot_check.py client run/boot/client --world run/boot/server/world \
+  python3 tools/boot_check.py client run/boot/client --server run/boot/server --keys \
       [--wrap 'xvfb-run -a -s "-screen 0 1280x720x24" {cmd}']
-  python3 tools/boot_check.py client run/boot/record --server run/boot/server [--wrap …]
+  python3 tools/boot_check.py client run/boot/single --world run/boot/server/world [--wrap …]
 
 Everything is installed from scratch, just as for a player and on the server: NeoForge versions from pack.toml
 (server: NeoForge installer; client: portablemc installs Minecraft, Mojang libraries and assets), mods and config/
 via packwiz-installer from pack/, served over HTTP on 127.0.0.1 (server: `-s server`, client: `-s client`; optional
-mods follow their default checkbox). The directory must be new: do not mix with an earlier set of mods.
+mods follow their default checkbox). The directory must be new: do not mix with an earlier set of mods. Only a --server
+directory may hold an installed check server; if it is new, the server is installed and booted while the client downloads.
 
 The server listens only on 127.0.0.1, with account verification disabled; after "Done", it receives `stop` and must
 exit with code 0. The client enters --world (copied into saves/) through Quick Play and must stay there for --stay
 seconds without crashing; then its process is terminated. With --server, the client joins the dedicated check
-server (same directory, server started again) with recording mods, and Flashback records a replay from the first
+server (installed there if the directory is new) with recording mods, and Flashback records a replay from the first
 join next to a sleeping villager (SLEEPER). This checks what singleplayer cannot: server registries and joining
 with the server mods' channels. The client needs a window: on a headless machine, use --wrap with xvfb-run (CI)
 or nested KWin (laptop: tools/nested_kwin.sh incoming, `{cmdq}` passes the command as one argument). The client must
@@ -27,6 +28,8 @@ tools/check_keys.py compares that list with the pack's key layout. Requirements:
 for the client, portablemc 5 (PORTABLEMC or portablemc in PATH).
 """
 import argparse
+import atexit
+import concurrent.futures
 import functools
 import hashlib
 import http.server
@@ -69,7 +72,8 @@ JOINED = re.compile(r"\]: (\S+) joined the game")
 # Disconnecting from the server ends Flashback recording (automaticallyFinish); its directory remains until saving.
 LEFT = re.compile(r"\]: \S+ lost connection: (.*)")
 # "Unreported exception thrown!": client crash outside the main loop (Flashback recording thread); the report comes later.
-FAILED = re.compile(r"Mod loading has failed|Loading errors encountered|Preparing crash report|"
+FAILED = re.compile(r"Mod loading has failed|Loading errors encountered|Preparing crash report|Crash report saved to|"
+                    r"Missing or unsupported mandatory dependencies|"
                     r"Failed to start the minecraft server|Unreported exception thrown!")
 
 
@@ -81,7 +85,15 @@ def java():
     return exe
 
 
+DOWNLOADING = threading.Lock()  # The server and the client are installed at once and share the cache.
+
+
 def download(url, dest) -> str:
+    with DOWNLOADING:
+        return download_new(url, dest)
+
+
+def download_new(url, dest) -> str:
     if os.path.isfile(dest):
         return dest
     os.makedirs(os.path.dirname(dest), exist_ok=True)
@@ -132,9 +144,9 @@ def install_pack(dest, side, cache):
 
 
 # A download stage (portablemc, packwiz-installer) can stall on a connection that never answers; without a limit the
-# CI job waits out its whole timeout and leaves no log. Each stage gets RUN_TIMEOUT seconds and, as a stall is a
-# network fault, one more attempt (both stages resume what they already downloaded).
-RUN_TIMEOUT = 600
+# CI job waits out its whole timeout and leaves no log. Each stage gets RUN_TIMEOUT seconds and, as a stall or a refused
+# download is a network fault, one more attempt (both stages resume what they already downloaded).
+RUN_TIMEOUT = 180
 
 
 def run(argv, cwd, what):
@@ -147,11 +159,11 @@ def run(argv, cwd, what):
             print(out[-4000:])
             print(f"{what}: no exit after {RUN_TIMEOUT} s (attempt {attempt + 1} of 2)", flush=True)
             continue
-        if p.returncode != 0:
-            print(p.stdout[-4000:])
-            sys.exit(f"{what}: exit code {p.returncode}")
-        return p.stdout
-    sys.exit(f"{what}: stalled twice")
+        if p.returncode == 0:
+            return p.stdout
+        print(p.stdout[-4000:])
+        print(f"{what}: exit code {p.returncode} (attempt {attempt + 1} of 2)", flush=True)
+    sys.exit(f"{what}: failed twice")
 
 
 def fresh(dest):
@@ -175,10 +187,16 @@ def report(dest, log):
                 print(f"==== {name}\n" + f.read()[:12000])
 
 
-def wait_for(proc, log, pattern, timeout):
-    """Wait for pattern in the log while the process is alive; None on exit, timeout or loading failure."""
+def wait_for(proc, log, pattern, timeout, own_log=None):
+    """Wait for pattern in the log while the process is alive; None on exit, timeout or loading failure.
+
+    own_log is the process's own log when the pattern appears in another one (a client joining the server)."""
     end = time.monotonic() + timeout
     while time.monotonic() < end:
+        if own_log and os.path.isfile(own_log):
+            with open(own_log, errors="replace") as f:
+                if FAILED.search(f.read()):
+                    return None
         if os.path.isfile(log):
             with open(log, errors="replace") as f:
                 text = f.read()
@@ -207,8 +225,9 @@ def stop_group(proc):
             pass
 
 
-def server(a):
-    dest = fresh(a.dir)
+def install_server(dest, a):
+    """Install the check server into the new directory dest, listening on a free loopback port."""
+    dest = fresh(dest)
     version, mc, neo = pack_versions()
     print(f"Open Skies {version}: server, Minecraft {mc}, NeoForge {neo} → {dest}")
     installer = download(NEOFORGE.format(v=neo), os.path.join(a.cache, f"neoforge-{neo}-installer.jar"))
@@ -224,6 +243,12 @@ def server(a):
     with open(os.path.join(dest, "server.properties"), "w") as f:
         f.write(f"server-ip=127.0.0.1\nserver-port={port}\nonline-mode=false\nlevel-seed={a.seed}\n"
                 "spawn-protection=0\nmotd=Open Skies boot check\n")
+    return dest
+
+
+def server(a):
+    dest = install_server(a.dir, a)
+    neo = pack_versions()[2]
     proc, log = start_server(dest, neo, a.memory, a.timeout)
     stop_server(proc, dest, log, a.timeout)
 
@@ -240,6 +265,7 @@ def start_server(dest, neo, memory, timeout):
     with open(os.path.join(dest, "console.log"), "a") as out:
         proc = subprocess.Popen(argv, cwd=dest, stdin=subprocess.PIPE, stdout=out, stderr=subprocess.STDOUT,
                                 text=True, start_new_session=True)
+    atexit.register(stop_group, proc)  # Whatever fails later, no server is left running.
     done = wait_for(proc, log, DONE, timeout)
     if not done:
         stop_group(proc)
@@ -247,6 +273,19 @@ def start_server(dest, neo, memory, timeout):
         sys.exit(f"server did not reach 'Done' (exit code {proc.returncode}, {time.monotonic() - started:.0f} s)")
     print(f"server: 'Done' {time.monotonic() - started:.0f} s after launch")
     return proc, log
+
+
+def start_scene(a):
+    """Boot the check server (installed first if its directory is new) and set up the villager scene."""
+    srv = os.path.abspath(a.server)
+    if not os.path.isdir(os.path.join(srv, "mods")):
+        install_server(srv, a)
+    proc, log = start_server(srv, pack_versions()[2], a.server_memory, a.timeout)
+    console(proc, *SLEEPER)
+    if not wait_for(proc, log, SUMMONED, 60):
+        report(srv, log)
+        sys.exit("server did not set up the sleeping villager scene")
+    return srv, proc, log
 
 
 def console(proc, *commands):
@@ -278,6 +317,8 @@ def client(a):
     if not pmc:
         sys.exit("portablemc 5 not found (pip install portablemc): PORTABLEMC or portablemc in PATH")
     main_dir = os.path.abspath(os.path.join(a.cache, "minecraft"))
+    # The server boots while the client downloads.
+    scene = concurrent.futures.ThreadPoolExecutor(1).submit(start_scene, a) if a.server else None
     base = [pmc, "--main-dir", main_dir, "--output", "machine", "start", "--jvm", java(), f"neoforge::{neo}"]
     run(base[:5] + ["start", "--dry"] + base[6:], dest, "portablemc: Minecraft and NeoForge")
     install_pack(dest, "client", a.cache)
@@ -291,8 +332,9 @@ def client(a):
         options += "skipMultiplayerWarning:true\n"
     with open(os.path.join(dest, "options.txt"), "w") as f:
         f.write(options)
-    if a.server:
-        srv = os.path.abspath(a.server)
+    srv = server_proc = server_log = None
+    if scene:
+        srv, server_proc, server_log = scene.result()
         with open(os.path.join(srv, "server.properties")) as f:
             port = re.search(r"^server-port=(\d+)$", f.read(), re.M).group(1)
         target = ["--join-server", "127.0.0.1", "--join-server-port", port]
@@ -311,14 +353,6 @@ def client(a):
     with open(os.path.join(dest, "launch.sh"), "w") as f:
         f.write(f"#!/bin/sh\ncd {shlex.quote(dest)} && exec {cmd}\n")
     os.chmod(os.path.join(dest, "launch.sh"), 0o755)
-    server_proc = server_log = None
-    if a.server:
-        server_proc, server_log = start_server(srv, neo, a.server_memory, a.timeout)
-        console(server_proc, *SLEEPER)
-        if not wait_for(server_proc, server_log, SUMMONED, 60):
-            stop_group(server_proc)
-            report(srv, server_log)
-            sys.exit("server did not set up the sleeping villager scene")
     log = os.path.join(dest, "logs", "latest.log")
     started = time.monotonic()
     try:
@@ -327,7 +361,7 @@ def client(a):
                                     start_new_session=True)
         try:
             # Joining appears in the world host's log: the client in singleplayer, otherwise the server.
-            joined = wait_for(proc, server_log or log, JOINED, a.timeout)
+            joined = wait_for(proc, server_log or log, JOINED, a.timeout, log)
             if not joined:
                 stop_group(proc)
                 report(dest, log)
@@ -390,10 +424,7 @@ def build_keydump(main_dir, jar):
 
 
 def install_recording(dest):
-    """Recording mods (Flashback and its requirements: optional, disabled by default) and recording from the first join.
-
-    The server check does not need Voxy or Roxy (the singleplayer check loads them). With Mesa llvmpipe alongside
-    the server, they exhaust the CI machine's memory, so they are excluded here."""
+    """Recording mods (Flashback and its requirements: optional, disabled by default) and recording from the first join."""
     for name in RECORDING:
         with open(os.path.join(PACK, "mods", f"{name}.pw.toml"), "rb") as f:
             meta = tomllib.load(f)
@@ -402,9 +433,6 @@ def install_recording(dest):
         with open(jar, "rb") as f:
             if hashlib.sha512(f.read()).hexdigest() != meta["download"]["hash"]:
                 sys.exit(f"{meta['filename']}: hash does not match pack/")
-    for jar in os.listdir(os.path.join(dest, "mods")):
-        if jar.startswith(("voxy-", "roxy-")):
-            os.remove(os.path.join(dest, "mods", jar))
     os.makedirs(os.path.join(dest, "config", "flashback"), exist_ok=True)
     with open(os.path.join(dest, "config", "flashback", "flashback.json"), "w") as f:
         json.dump({"configVersion": 2, "recordingControls": {"automaticallyStart": True}}, f)
@@ -418,9 +446,9 @@ def main():
         p.add_argument("dir", help="directory (new)")
         p.add_argument("--cache", default=os.path.join(ROOT, "run", "boot-cache"),
                        help="downloads: installers and client Minecraft (not downloaded again)")
-        p.add_argument("--timeout", type=int, default=900, help="seconds allowed for startup")
+        p.add_argument("--timeout", type=int, default=400, help="seconds allowed for startup")
         p.add_argument("--memory", default="4G", help="-Xmx")
-    sub.choices["server"].add_argument("--seed", default="open-skies", help="check world seed")
+        p.add_argument("--seed", default="open-skies", help="check world seed")
     c = sub.choices["client"]
     where = c.add_mutually_exclusive_group(required=True)
     where.add_argument("--world", help="world directory (e.g. the check server's world): singleplayer")

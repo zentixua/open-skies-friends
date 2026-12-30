@@ -56,16 +56,17 @@ jobs:
         run: |
           if [ "$MODRINTH" = true ] || ! git diff --quiet; then echo "yes=true" >> "$GITHUB_OUTPUT"; fi
 
-      - uses: actions/setup-go@v6
+      # The same packwiz as build.yml.
+      - uses: actions/cache@v4
         if: steps.work.outputs.yes == 'true'
         with:
-          go-version: '1.24'
-          cache: false
-
-      # The same packwiz as build.yml.
+          path: ~/go/bin/packwiz
+          key: packwiz-ef87d964f8cb
       - name: packwiz
         if: steps.work.outputs.yes == 'true'
-        run: go install github.com/packwiz/packwiz@v0.0.0-20260906154125-ef87d964f8cb
+        run: |
+          [ -x ~/go/bin/packwiz ] || go install github.com/packwiz/packwiz@v0.0.0-20260906154125-ef87d964f8cb
+          echo "$HOME/go/bin" >> "$GITHUB_PATH"
 
       - name: Modrinth mods
         if: steps.work.outputs.yes == 'true' && env.MODRINTH == 'true'
@@ -82,7 +83,7 @@ jobs:
         run: python3 tools/update_pack.py finish --message "$RUNNER_TEMP/message.txt"
 
       # The same update already failed its checks: wait for a fix (a pin or a new release) instead of rerunning
-      # the same 40-minute check every 3 hours; the open issue already says so. A manual run checks it again.
+      # the same check every 3 hours; the open issue already says so. A manual run checks it again.
       - name: Same as the failed update
         id: same
         if: steps.pack.outputs.version && github.event_name == 'schedule'

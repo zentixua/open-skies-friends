@@ -1,13 +1,13 @@
-# Open Skies Diagnostics (diag/), only when it changes: build with unit tests, the same jar from the same sources,
-# the receiver's tests, and a play of a real client on a real server with a receiver (diag/check_play.py).
+# Open Skies Diagnostics (diag/), only when it changes: build with unit tests, the same jar from the same sources and
+# the receiver's tests. The long play of a real client on a real server with a receiver (diag/check_play.py) runs by
+# hand and in a PR that puts its new jar into jars/. A draft is checked only by hand.
 name: diag
 
 on:
-  push:
-    branches: [main]
-    paths: ['diag/**', '.github/workflows/diag.yml']
   pull_request:
-    paths: ['diag/**', '.github/workflows/diag.yml']
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths: ['diag/**', 'jars/osdiag*', '.github/workflows/diag.yml']
+  workflow_dispatch:
 
 concurrency:
   group: diag-${{ github.ref }}
@@ -19,10 +19,14 @@ permissions:
 jobs:
   diag:
     name: Диагностика
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
     steps:
+      # Two commits: a PR's merge commit and main before it.
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
 
       - uses: actions/setup-java@v5
         with:
@@ -44,23 +48,19 @@ jobs:
           ./gradlew clean assemble
           sha256sum -c first.sha256
 
-      - name: Xvfb, Mesa and portablemc
+      - name: Play needed
+        id: play
         run: |
-          sudo apt-get update -q
-          sudo apt-get install -yq xvfb libgl1-mesa-dri libglx-mesa0
-          pipx install portablemc==5.0.6
-
-      - name: Download cache
-        id: neoforge
-        run: echo "version=$(sed -n 's/^neoforge = "\(.*\)"$/\1/p' pack/pack.toml)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
-        with:
-          path: run/boot-cache
-          key: boot-${{ steps.neoforge.outputs.version }}-pmc5.0.6
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || ! git diff --quiet HEAD^1 -- 'jars/osdiag*'; then
+            echo "yes=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Play with a receiver
+        if: steps.play.outputs.yes == 'true'
         working-directory: diag
-        run: xvfb-run -a -s "-screen 0 1280x720x24" python3 check_play.py
+        run: |
+          pipx install portablemc==5.0.6
+          xvfb-run -a -s "-screen 0 1280x720x24" python3 check_play.py
 
       - uses: actions/upload-artifact@v6
         if: failure()
