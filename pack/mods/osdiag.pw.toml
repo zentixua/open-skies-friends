@@ -1,8 +1,8 @@
 name = "Open Skies Diagnostics"
-filename = "osdiag-1.1.0.jar"
+filename = "osdiag-1.1.2.jar"
 side = "both"
 
 [download]
-url = "https://raw.githubusercontent.com/zentixua/open-skies-friends/9dbfefc76c33f457135221d0da1ab3a7c5ae9288/jars/osdiag-1.1.0.jar"
+url = "https://raw.githubusercontent.com/zentixua/open-skies-friends/39926f16e9a9bc8fca69e0e0bbb7f686c88853cd/jars/osdiag-1.1.2.jar"
 hash-format = "sha256"
-hash = "deb0d18d33924499ffb9905984bfdcb97495113778c7fe7b56d08aacd0e2e917"
+hash = "06c125143cbf7ccb4d556e019a8d9b283f0decabd30a690537b96a4f59965310"
