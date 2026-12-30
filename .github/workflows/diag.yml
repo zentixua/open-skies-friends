@@ -21,7 +21,7 @@ jobs:
     name: Диагностика
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       # Two commits: a PR's merge commit and main before it.
       - uses: actions/checkout@v5
