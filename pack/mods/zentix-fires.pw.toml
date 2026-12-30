@@ -1,9 +1,9 @@
 name = "Zentix Fires"
-filename = "zentix_fires-4.0.0-dev+85ea0e9ba1.jar"
+filename = "zentix_fires-4.0.0-dev+8389b3db58.jar"
 side = "both"
 pin = true
 
 [download]
-url = "https://raw.githubusercontent.com/zentixua/open-skies-friends/daeeee42f4b79a200a3a5c7fee59f15d76ec60c4/jars/zentix_fires-4.0.0-dev%2B85ea0e9ba1.jar"
+url = "https://raw.githubusercontent.com/zentixua/open-skies-friends/fab09ac15a60f6c0248c27735f98d8007b352eab/jars/zentix_fires-4.0.0-dev%2B8389b3db58.jar"
 hash-format = "sha256"
-hash = "4bfc5f2d6b1040e935d4ad12256fb989a0966475b537f5f73060774d6ff03c29"
+hash = "d926824a0f3af05677dec681e229e544cf56a220cade66a098b43cf0e718537c"
