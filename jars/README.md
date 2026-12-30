@@ -8,10 +8,10 @@ here is deleted.
 - `osdiag-1.1.2.jar`: Open Skies Diagnostics 1.1.2, the friends' pack's own debug recorder (source `diag/`, built
   with `cd diag && ./gradlew build`; README.md, "Отладка"). It has no public release: it stays here.
   sha256 `06c125143cbf7ccb4d556e019a8d9b283f0decabd30a690537b96a4f59965310`.
-- `incoming-`, `zentix_explosions-` and `zentix_fires-4.0.0-dev+cf323664dd.jar`: Incoming 4.0.0 before its release and the
-  explosions and fires mods over the same libraries, built from incoming `main` cf323664. All three come from one commit.
+- `incoming-`, `zentix_explosions-` and `zentix_fires-4.0.0-dev+b8c5a38b53.jar`: Incoming 4.0.0 before its release and the
+  explosions and fires mods over the same libraries, built from incoming `main` b8c5a38b. All three come from one commit.
   Pinned in the pack: the automatic update must not bring Incoming 3.15.2 back. When 4.0.0 is out, `incoming.pw.toml`
   goes to the release file without the pin.
-  sha256 `ef154267232e58f98c0404391af37a79c164040168a0d30baee25ac9b11f6bbf` incoming-4.0.0-dev+cf323664dd.jar
-  sha256 `61066f124565f95b01cd3c20ec9388f8b7d9cedc432260a2428f00a4a2822e0e` zentix_explosions-4.0.0-dev+cf323664dd.jar
-  sha256 `f5125a3a0a3c7761b755bb614fe41e7fa4eac02342a2c8cb04c6891ec32cd1c2` zentix_fires-4.0.0-dev+cf323664dd.jar
+  sha256 `1dbbfd066d10d0b91f1fc1ec15732b2677bd04ef922d509a19693c65b6171a64` incoming-4.0.0-dev+b8c5a38b53.jar
+  sha256 `8d2a12ccc7626e6fc8e244c02818deabe61ccac14f0da315ce5e757a14eb1fa5` zentix_explosions-4.0.0-dev+b8c5a38b53.jar
+  sha256 `77acbe23c39455f1b689e204b165e9d46078a0e99ad4b41255e3aeafa26f499f` zentix_fires-4.0.0-dev+b8c5a38b53.jar
