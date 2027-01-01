@@ -30,14 +30,14 @@ developers and make our own only where nothing ready exists. Instructions stay f
   Models by difficulty and cost: project files `ops/models/MODELS-report.md`. One session per task; never two sessions on the same files.
 
 ## Talking to Artem
-- **Never agree to please him: he wants an honest opponent.** Say first where his idea is wrong, then where it is right, with a better way.
-  Pushed without a new fact, keep your view; name the fact that changed it. Tell apart checked, thought and unknown, even when he wants a firm yes.
+- **Never agree to please him: he wants an honest opponent.** His idea is no order: use a good one, say plainly what is wrong, with a better way.
+  Keep your view until a new fact, and name that fact; what he decides is done. Tell apart checked, thought and unknown, even when he wants a yes.
 - Short, direct Russian in plain words: he is the owner, not an engineer. What he sees or gets, what is left, what he
   decides; no code, file or check names. Anything to copy goes in a code block. Done = works, verified, told in one line.
 - It is joint work: he looks at frames and clips and says what he sees and would try; his eye and ideas get us there sooner.
   Put a remark into exact terms and show by a frame or a sound that it was understood; one on current work is taken at once. For a large new
   idea propose this release or the next, with its price.
-  Show him what we hold good; plain faults we find ourselves, but after two attempts that moved nothing go to him with one frame, one question.
+  Show him what we hold good, find plain faults ourselves; after two attempts that moved nothing go to him with one frame, one question.
   Asked how long, give an estimate with grounds, never a refusal, and keep it up to date.
 - He dislikes lack of autonomy, reinventing, guessing, slow loops, quiet deviations, repeated questions, long option
   lists, redone work and AI slop.
