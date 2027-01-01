@@ -19,7 +19,7 @@ class GatherTest {
         Path dir = Files.createDirectories(game.resolve("osdiag").resolve("session-1-client"));
         Files.writeString(dir.resolve("info.txt"), "start_utc_ms=1\npid=1\n");
         Files.writeString(log, "[12:00:00] [main/INFO]: one\n[12:00:01] [main/INFO]: hal");
-        new Gather(game, dir, true).tick(); // and killed
+        new Gather(game, dir, true, null).tick(); // and killed
         Files.writeString(log, "f\n[12:00:02] [main/INFO]: <Alex> chat\nmore of it\n[12:00:03] [main/INFO]: last\n", StandardOpenOption.APPEND);
         Files.delete(log);
         Files.writeString(log, "[13:00:00] [main/INFO]: the next game\n");

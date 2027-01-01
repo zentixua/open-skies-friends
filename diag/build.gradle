@@ -14,6 +14,7 @@ sourceSets { play }
 neoForge {
     version = project.neo_version
     addModdingDependenciesTo sourceSets.play
+    addModdingDependenciesTo sourceSets.test
     parchment {
         mappingsVersion = project.parchment_mappings_version
         minecraftVersion = project.parchment_minecraft_version
@@ -57,6 +58,7 @@ dependencies {
 // HeapWatchTest fills this heap past 90 %: a fixed size and collector keep it the same on every machine
 tasks.named('test', Test) {
     useJUnitPlatform()
+    workingDir = temporaryDir // the game's logger makes its logs/ there
     maxHeapSize = '512m'
     jvmArgs '-XX:+UseG1GC'
 }

@@ -42,7 +42,7 @@ public final class Companion {
         ProcessHandle game = ProcessHandle.of(number(dir, "pid=")).orElse(null);
         boolean server = args[1].contains("-server");
         List<FileLock> locks = new ArrayList<>(List.of(Objects.requireNonNull(lock(dir), "another companion is at work")));
-        Gather gather = new Gather(gameDir, dir, server);
+        Gather gather = new Gather(gameDir, dir, server, game);
         Thread gathering = new Thread(() -> {
             Thread hangs = Thread.ofPlatform().name("hangs").start(() -> watch(dir, game));
             while (alive(game)) {
@@ -61,10 +61,11 @@ public final class Companion {
         Delivery.Http http = new Delivery.Http(settings.uploadUrl(), settings.uploadKey(), () ->
                 server || !gameRunning(base) ? settings.uploadBytesPerSecond()
                         : Math.min(settings.uploadBytesPerSecond(), alive(game) ? IN_GAME : BESIDE_GAME));
+        boolean receiver = !settings.uploadUrl().isEmpty();
         List<Delivery> deliveries = new ArrayList<>(List.of(new Delivery(dir, http)));
         // told beside its data: ended by the launcher's or the system's signal, or by its own patience. No mark: killed
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            if (!deliveries.getFirst().sent()) {
+            if (receiver && !deliveries.getFirst().sent()) {
                 mark(dir, "the companion ends before all is sent");
             }
         }));
@@ -74,6 +75,9 @@ public final class Companion {
         long nextLook = 0;
         int failures = 0;
         leftovers(base);
+        if (!receiver) {
+            mark(dir, "no upload_url: nothing is sent, the recording stays here");
+        }
         while (true) {
             boolean ended = !gathering.isAlive();
             long now = System.currentTimeMillis();
@@ -87,13 +91,17 @@ public final class Companion {
             // the time asleep is not counted: the receiver is asked again after it
             unanswered = ended && (failures > 0 || !closed) ? unanswered + Math.min(now - round, ROUND_MAX_MS) : 0;
             round = now;
-            // sent, or no answer for long after the game's end: then the rest goes with the next run
-            if (ended && deliveries.stream().allMatch(Delivery::sent) || unanswered > PATIENCE_MS) {
+            // no receiver to wait for, sent, or no answer for long after the game's end: then the rest goes with the next run
+            if (ended && (!receiver || deliveries.stream().allMatch(Delivery::sent)) || unanswered > PATIENCE_MS) {
                 break;
             }
             if (now >= nextLook) {
                 nextLook = now + 60_000;
                 adopt(gameDir, http, deliveries, locks);
+            }
+            if (!receiver) {
+                sleep(1000);
+                continue;
             }
             try {
                 if (!ended && now >= nextClock) {

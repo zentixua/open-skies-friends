@@ -5,11 +5,11 @@ that a fault is looked into from data. Our own mod, not for the public. For play
 receiver and its deployment: [receiver/README.md](receiver/README.md).
 
 The game writes into `osdiag/<session>/`; a small process beside it (`Companion`, its own JVM, 96 MB of heap at most)
-adds the logs, settings and the graphics card's numbers, and sends the folder as it grows: text every 10 s, then
+adds the logs, settings and the numbers of the graphics card and the computer, and sends the folder as it grows: text every 10 s, then
 pictures, then finished JFR chunks. The receiver's file sizes are the only memory of what was sent, so whatever is cut
 off goes on from there. After the game's end, crash or `kill -9`, the companion sends the rest; if it ended too (the
 computer went down, a launcher's sandbox like Flatpak's or a container took all its processes along), the companion of the
-next run in this folder does, the logs' last lines included. A computer that sleeps only delays it. Never above 256 KiB/s while a game runs here (128 for an earlier session
+next run in this folder does, the logs' last lines included. A computer that sleeps only delays it. With an empty `upload_url` nothing is sent and the companion ends with the game. Never above 256 KiB/s while a game runs here (128 for an earlier session
 beside a newer game), `upload_kib_per_second` after it.
 
 ## A session at the receiver
@@ -20,7 +20,7 @@ means all of it has arrived. **All times are UTC milliseconds of the computer th
 | File | Content |
 |---|---|
 | `info.txt` | start, side, Java, system, memory flags, mods with versions |
-| `session.log` | marks, `<utc_ms> <what>`: start, exit, join, leave, dimension, teleport (over 32 blocks in a tick), death, window focused/unfocused/minimised/hidden, resources and datapacks loading and loaded, commands of operators, heap histograms, hangs (`hang: the stop stands for 20 s`, `hang over: …`), `world stopping` and `world stop`, what became of the companion (`the companion ends before all is sent`: it got a signal or no answer for half an hour; `the companion stood for … min`: the computer slept; `taken over …`; if only the last stands there, it was killed); one line with the reason for each source that does not work on this computer (`no gpu.csv: …`, `pictures left out …`) |
+| `session.log` | marks, `<utc_ms> <what>`: start, exit, join, leave, dimension, teleport (over 32 blocks in a tick), death, window focused/unfocused/minimised/hidden, resources and datapacks loading and loaded, commands of operators, heap histograms, hangs (`hang: the stop stands for 20 s`, `hang over: …`), `world stopping` and `world stop`, what became of the companion (`the companion ends before all is sent`: it got a signal or no answer for half an hour; `the companion stood for … min`: the computer slept; `taken over …`; if only the last stands there, it was killed); `power source: mains -> battery, charge 54 % (read at <utc_ms>)`, at most about 15 s after the change; one line with the reason for each source that does not work on this computer (`no gpu.csv: …`, `machine.csv: temperature is not given by this system`, `pictures left out …`) |
 | `clock.csv` | every 10 s: `receiver_minus_here_ms` (add it to this session's times to get the receiver's clock), `round_trip_ms` (the error is at most half of it) |
 | `frames.csv` | client, each second: frames, frame time p50, p95, p99, max; position, dimension, `yaw`, `pitch`; particles, entities, Java heap; the card's time per frame `gpu_p50_ms`, `gpu_max_ms`; free video memory; `sound_sources` in use/limit, short + streamed; `own_max_ms`, `own_sum_ms`: what this mod took from the render thread; `own_parts_max/cpu_ms`: its parts, the dearest first, `part=longest in a frame/of that on the processor`: much of the first and little of the second is waiting (for the card, or for a free processor). On Windows the second is counted in steps of 16 ms |
 | `frametimes.csv` | each second: the length of every frame, and the card's time for every frame (up to 16 frames later), both in 0.1 ms |
@@ -32,6 +32,7 @@ means all of it has arrived. **All times are UTC milliseconds of the computer th
 | `gpu.csv` | NVIDIA, each second: load, video memory, clocks (MHz), temperature, power (W), state; from `nvidia-smi`, without it from the driver's library (NVML, as in Flatpak) in a process of its own |
 | `amdgpu.csv` | AMD on Linux, each second, in the driver's units (bytes, Hz, 0.001 °C, µW) |
 | `intelgpu.csv` | Intel on Linux, each second: actual, requested and highest frequency; `idle_ms`, a counter: 1 - its growth / the time between rows is the load |
+| `machine.csv` | client and server, every 10 s, empty where the system does not tell: `power`, `mains` or `battery`, and `charge_percent`; the processor's present clock, `clock_mean_mhz` of all cores and `clock_top_mhz` of the fastest, against its maximum `clock_max_mhz`; `clock_asked_percent`, Windows only; `temperature_c`; `load_percent` of the whole processor and `others_percent`, the part of all processes but the game and the companion, as one sum; `took_ms`: what each reading took, in the companion's own threads. See "Battery or a slowed processor" |
 | `ticks.csv` | server, also the one inside a client: ticks, tick time p50, p95, max, the longest gap between tick starts, players, chunks; per dimension mean/longest tick; `own_max_ms`; `dropped_items`; `own_parts_max/cpu_ms` as in `frames.csv` |
 | `players.csv` | server, each second and player: place, view, ping, game mode, vehicle |
 | `world.csv` | server, every 10 s and dimension: chunks, ticking block entities, time, weather, entities by type, the ten densest chunks `x:z=count` |
@@ -64,6 +65,21 @@ less $S/stacks/*-stop.txt                                                       
 jfr print --events jdk.ExecutionSample,jdk.JavaMonitorEnter $S/jfr/*/<chunk>.jfr | less       # where the threads were
 tail -3 $C/clock.csv                                                                          # its clock against the server's
 ```
+
+## Battery or a slowed processor
+
+`machine.csv` beside `gpu.csv` (`power.draw`) tells it: `battery`, or a clock far below its usual one while `load_percent` is high. A low clock
+with little load is only a processor at rest.
+
+- **Windows**: the clock is the average since the row before, from the counter `% Processor Performance`, turbo included; `clock_max_mhz` is the nominal one,
+  so the clock may stand above it. `clock_asked_percent` is the part of the nominal clock that Windows asks for: under 100 Windows holds the processor
+  back (its power plan), 100 beside a low clock points to the processor itself (heat, its power limit). The temperature is Open Hardware Monitor's if that
+  runs, else the board's first thermal zone, which most computers give to administrators only. `power` is the word of the first battery: empty on a
+  computer without one, or while a second battery works in its place.
+- **Linux**: clock and load by OSHI; power source, temperature and maximum from the driver's files, as OSHI there takes a wireless
+  mouse for the computer's battery, never tells of mains and gives any sensor's temperature for the processor's.
+- A reading that is slow is left out for the run, and `session.log` says it: the temperature when its first time takes over 1.5 s or gives nothing, the others
+  when their second to fourth times all do (the first one also loads OSHI). One that stands later leaves its cells empty until it answers.
 
 ## Work on it
 
