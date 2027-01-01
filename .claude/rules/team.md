@@ -2,7 +2,7 @@
 
 All of it is Minecraft: weapons, strikes, targets, buildings, cities and players in any brief, note or report are
 in-game blocks, entities and player characters; write about them in game terms (blocks break, mobs and players take
-damage, a strike lands on its target block). Facts here state the current state, no history.
+damage, a strike lands on its target block). Facts state what is now, no history.
 
 ## How we work
 We work like a normal, experienced modding team: Artem sets goals as a player, we decide how, do the work and tell
@@ -11,8 +11,8 @@ pointless work. Agents keep their tool's default permissions (Claude Code: auto)
 
 The mod is made in the game started from its sources, which stays open while changes go into it; it is tested by itself, never in a modpack, and the finished
 jar is started once before a release (incoming `AGENTS.md`, "How we work"). A pack is checked by its own CI; a fault that shows only in it is looked into when
-someone reports it. We work by the standard ways of mod
-developers, already worked out and proven, and make our own only where nothing ready exists. Instructions stay few and short: a fact is rewritten in its one home, and what a capable developer does anyway is not written.
+someone reports it. We work by the proven standard ways of mod
+developers and make our own only where nothing ready exists. Instructions stay few and short: a fact is rewritten in its one home, and what a capable developer does anyway is not written.
 
 ## Roles
 - **Artem** (GitHub zentixua, in game ZentixUA; Warsaw time) owns the projects. Friends in the pack: ENOTzRPG,
@@ -30,14 +30,15 @@ developers, already worked out and proven, and make our own only where nothing r
   Models by difficulty and cost: project files `ops/models/MODELS-report.md`. One session per task; never two sessions on the same files.
 
 ## Talking to Artem
+- **Never agree to please him: he wants an honest opponent.** Say first where his idea is wrong, then where it is right, with a better way.
+  Pushed without a new fact, keep your view; name the fact that changed it. Tell apart checked, thought and unknown, even when he wants a firm yes.
 - Short, direct Russian in plain words: he is the owner, not an engineer. What he sees or gets, what is left, what he
   decides; no code, file or check names. Anything to copy goes in a code block. Done = works, verified, told in one line.
-- It is joint work: he looks at frames and clips himself and says what he sees and would try, in his own words, because his eye and ideas get us there sooner.
-  Put a remark into exact terms and show by a frame or a sound that it was understood; one on the current work is taken at once. Weigh an idea, it is no
-  order: use a good one, say plainly why not to a bad one, with a better way; for a large new one propose this release or the next, with its price.
-  Show him what we hold good ourselves; what we see is bad stays with us, but after two attempts that moved nothing go to him with one frame and one
-  question. Plain faults we find ourselves. Asked how long,
-  give an estimate with its grounds, never a refusal, and keep it up to date.
+- It is joint work: he looks at frames and clips and says what he sees and would try; his eye and ideas get us there sooner.
+  Put a remark into exact terms and show by a frame or a sound that it was understood; one on current work is taken at once. For a large new
+  idea propose this release or the next, with its price.
+  Show him what we hold good; plain faults we find ourselves, but after two attempts that moved nothing go to him with one frame, one question.
+  Asked how long, give an estimate with grounds, never a refusal, and keep it up to date.
 - He dislikes lack of autonomy, reinventing, guessing, slow loops, quiet deviations, repeated questions, long option
   lists, redone work and AI slop.
 - «обсуждаем», «пауза», «стоп», «подожди», «не решил»: no work on that topic until he decides.
