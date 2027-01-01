@@ -72,9 +72,42 @@ class MachineTest {
 
     @Test
     void theClockOfTheCoresThatTellIt() {
-        assertArrayEquals(new Object[]{1500L, 2000L, 4700L}, Machine.clock(new long[]{1_000_000_000, 2_000_000_000, 0, -1}, 4_700_000_000L));
-        assertArrayEquals(new Object[]{null, null, null}, Machine.clock(new long[]{-1, -1}, 0L));
-        assertArrayEquals(new Object[]{null, null, null}, Machine.clock(new long[0], -1L));
+        assertArrayEquals(new Object[]{1500L, 2000L, 4700L, null}, Machine.clock(new long[]{1_000_000_000, 2_000_000_000, 0, -1}, 4_700_000_000L));
+        assertArrayEquals(new Object[]{null, null, null, null}, Machine.clock(new long[]{-1, -1}, 0L));
+        assertArrayEquals(new Object[]{null, null, null, null}, Machine.clock(new long[0], -1L));
+    }
+
+    @Test
+    void theClockOfWindowsIsWhatTheProcessorHad() {
+        var clock = new Machine.WindowsClock();
+        long nominal = 2_600_000_000L;
+        assertArrayEquals(new Object[]{null, null, 2600L, 100.0}, clock.next(Map.of("0,0", new long[]{1000, 4294967290L, 100}), nominal));
+        // held at 46 % by its firmware while Windows asks for all; the base went round; the second one is new, so not known yet
+        assertArrayEquals(new Object[]{1196L, 1196L, 2600L, 100.0}, clock.next(Map.of("0,0", new long[]{1460, 4, 100},
+                "0,1", new long[]{5, 5, 100}), nominal));
+        // the first slept, the second had turbo
+        assertArrayEquals(new Object[]{3900L, 3900L, 2600L, 90.0}, clock.next(Map.of("0,0", new long[]{1460, 4, 80},
+                "0,1", new long[]{15005, 105, 100}), nominal));
+        // Windows gives nothing, then an error's code
+        assertArrayEquals(new Object[]{null, null, 2600L, null}, clock.next(Map.of(), nominal));
+        clock.next(Map.of("0,0", new long[]{-1073738810, -1073738810, -1073738810}), nominal);
+        assertArrayEquals(new Object[]{null, null, 2600L, 100.0}, clock.next(Map.of("0,0", new long[]{1460, 4, 100}), nominal));
+    }
+
+    @Test
+    void aCheapReadingIsGivenUpOnlyWhenItStaysSlow() throws Exception {
+        AtomicInteger asked = new AtomicInteger();
+        Machine machine = new Machine(dir, List.of(new Reading("power", 2, false, () -> {
+            asked.incrementAndGet();
+            Thread.sleep(1550);
+            return new Object[]{"mains", null};
+        })));
+        for (int i = 0; i < 70; i++) {
+            machine.tick();
+            Thread.sleep(i % 10 == 4 && i < 40 ? 1700 : 2);
+        }
+        assertEquals(4, asked.get());
+        assertTrue(marks().matches("(?s).*power source: mains.*power took 15\\d\\d ms: left out\n"), marks());
     }
 
     @Test
@@ -105,10 +138,12 @@ class MachineTest {
     void theOthersLoadIsTheSystemsLessTheGames() {
         Machine.Load load = new Machine.Load();
         // user, nice, system, idle, iowait, irq, softirq, steal
-        assertArrayEquals(new Object[]{null, null}, load.next(new long[8], 1000L, 0L));
-        assertArrayEquals(new Object[]{50.0, 19.0}, load.next(new long[]{400, 0, 90, 450, 30, 0, 10, 20}, 1300L, 10L));
-        assertArrayEquals(new Object[]{null, null}, load.next(new long[]{400, 0, 90, 450, 30, 0, 10, 20}, 1300L, 10L));
-        assertArrayEquals(new Object[]{100.0, null}, load.next(new long[]{500, 0, 90, 450, 30, 0, 10, 20}, null, 10L)); // the game is gone
+        assertArrayEquals(new Object[]{null, null}, load.next(new long[]{0, 0, 0, 1, 0, 0, 0, 0}, 1000L, 0L));
+        assertArrayEquals(new Object[]{50.0, 19.0}, load.next(new long[]{400, 0, 90, 451, 30, 0, 10, 20}, 1300L, 10L));
+        assertArrayEquals(new Object[]{null, null}, load.next(new long[]{400, 0, 90, 451, 30, 0, 10, 20}, 1300L, 10L));
+        assertArrayEquals(new Object[]{100.0, null}, load.next(new long[]{500, 0, 90, 451, 30, 0, 10, 20}, null, 10L)); // the game is gone
+        assertArrayEquals(new Object[]{null, null}, load.next(new long[8], 1300L, 10L)); // not read: no base for the next one either
+        assertArrayEquals(new Object[]{null, null}, load.next(new long[]{600, 0, 90, 451, 30, 0, 10, 20}, 1300L, 10L));
     }
 
     private List<String> rounds(int rounds, Reading... readings) throws Exception {
@@ -140,7 +175,7 @@ class MachineTest {
         AtomicInteger asked = new AtomicInteger();
         CountDownLatch never = new CountDownLatch(1);
         List<String> table = rounds(4, new Reading("power", 2, false, () -> new Object[]{null, null}),
-                new Reading("clock", 3, false, () -> {
+                new Reading("clock", 4, false, () -> {
                     throw new NoClassDefFoundError("oshi");
                 }),
                 new Reading("temperature", 1, true, () -> {
@@ -153,7 +188,7 @@ class MachineTest {
                     return new Object[]{null, null};
                 }));
         assertEquals(11, asked.get());
-        assertTrue(table.get(4).matches("\\d+(,){9}power=[\\d.]+"), table.get(4));
+        assertTrue(table.get(4).matches("\\d+(,){10}power=[\\d.]+"), table.get(4));
         assertTrue(marks().contains("machine.csv: power is not given by this system\n"), marks());
         assertTrue(marks().contains("machine.csv: clock fails: java.lang.NoClassDefFoundError: oshi: left out\n"), marks());
         assertTrue(marks().contains("machine.csv: temperature takes over 5 s: left out\n"), marks());

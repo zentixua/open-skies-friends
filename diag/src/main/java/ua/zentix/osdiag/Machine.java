@@ -5,6 +5,8 @@ import oshi.hardware.CentralProcessor;
 import oshi.hardware.CentralProcessor.TickType;
 import oshi.hardware.HardwareAbstractionLayer;
 import oshi.hardware.PowerSource;
+import oshi.util.platform.windows.PerfCounterWildcardQuery;
+import oshi.util.platform.windows.PerfCounterWildcardQuery.PdhCounterWildcardProperty;
 
 import java.io.IOException;
 import java.nio.file.*;
@@ -17,15 +19,17 @@ import java.util.stream.LongStream;
 /**
  * machine.csv, every 10 s: mains or battery, the processor's clock, temperature and load, from OSHI, which the game ships.
  * What the system does not give stays empty. Each reading runs on a thread of its own in the companion's process, never in the game's:
- * one that is slow at first is given up, one that stands later is waited for and the table goes on without it.
+ * one that is always slow at first is given up, one that stands later is waited for and the table goes on without it.
  */
 final class Machine {
-    static final String COLUMNS = "utc_ms,power,charge_percent,clock_mean_mhz,clock_top_mhz,clock_max_mhz,temperature_c,"
+    static final String COLUMNS = "utc_ms,power,charge_percent,clock_mean_mhz,clock_top_mhz,clock_max_mhz,clock_asked_percent,temperature_c,"
             + "load_percent,others_percent,took_ms";
     /** Counted in ticks of a second, as in Cards: a computer that slept must not make a reading late. */
     private static final int EVERY_TICKS = 10;
     private static final int WAIT_TICKS = 5;
     private static final long SLOW_MS = 1500;
+    /** Slow this often in a row from the first judged round on: one slow time beside a game that starts says little. */
+    private static final int SLOW_TIMES = 3;
 
     /** What one reading gives: as many cells as its columns, null for what is not given. */
     interface Source {
@@ -35,7 +39,7 @@ final class Machine {
     private record Result(Object[] cells, double ms, Throwable failure) {
     }
 
-    /** A reading with its columns. WMI ones are heavy: asked from the second round on, and no more when the first gave nothing. */
+    /** A reading with its columns. WMI ones are heavy: asked from the second round on, and no more when the first gave nothing or was slow. */
     static final class Reading {
         private final String name;
         private final int columns;
@@ -43,6 +47,7 @@ final class Machine {
         private final Source source;
         private Future<Result> running;
         private int rounds;
+        private int slow;
         private boolean out;
         private boolean told;
 
@@ -69,7 +74,7 @@ final class Machine {
     private final Path dir;
     private final List<Reading> readings;
     private final ExecutorService threads = Executors.newCachedThreadPool(r ->
-            Thread.ofPlatform().daemon().priority(Thread.MIN_PRIORITY).name("machine").unstarted(r));
+            Thread.ofPlatform().daemon().name("machine").unstarted(r));
     private int ticks;
     private long roundAt;
     private String power;
@@ -85,15 +90,18 @@ final class Machine {
     }
 
     private static List<Reading> readings(ProcessHandle game) {
-        boolean linux = System.getProperty("os.name").startsWith("Linux");
+        String os = System.getProperty("os.name");
+        boolean linux = os.startsWith("Linux");
         Path sys = Path.of("/sys");
         Oshi oshi = new Oshi(linux ? () -> linuxMaxHz(sys) : null);
+        WindowsClock windows = new WindowsClock();
         Load load = new Load();
         return List.of(
                 // OSHI on Linux takes a wireless mouse for the computer's battery, never tells of mains, and gives any sensor's
                 // temperature (a disk's) for the processor's: there the driver's files are read, as in Cards
                 new Reading("power", 2, false, () -> linux ? linuxPower(sys) : power(oshi.hardware().getPowerSources())),
-                new Reading("clock", 3, false, oshi::clock),
+                new Reading("clock", 4, false, () -> os.startsWith("Windows")
+                        ? windows.next(WindowsClock.query(), oshi.hardware().getProcessor().getMaxFreq()) : oshi.clock()),
                 new Reading("temperature", 1, !linux, () -> new Object[]{linux ? linuxTemperature(sys)
                         : given(oshi.hardware().getSensors().getCpuTemperature())}),
                 new Reading("load", 2, false, () -> load.next(oshi.hardware().getProcessor().getSystemCpuLoadTicks(),
@@ -147,10 +155,15 @@ final class Machine {
         if (r.running == null) {
             return null;
         }
-        // the first round of the cheap ones also loads OSHI itself, beside a game that starts: their second one is judged
-        boolean judged = r.rounds == 2;
-        if (!r.running.isDone()) {
-            tell(r, "takes over " + WAIT_TICKS + " s", judged);
+        // the first round of the cheap ones also loads OSHI itself, beside a game that starts: they are judged from the second on
+        boolean judged = r.rounds >= 2 && r.rounds < 2 + SLOW_TIMES;
+        boolean done = r.running.isDone();
+        if (judged && (!done || r.running.resultNow().ms > SLOW_MS)) {
+            r.slow++;
+        }
+        boolean tooSlow = judged && r.slow >= (r.wmi ? 1 : SLOW_TIMES);
+        if (!done) {
+            tell(r, "takes over " + WAIT_TICKS + " s", tooSlow);
             return null;
         }
         Result result = r.running.resultNow(); // run() lets nothing through
@@ -158,9 +171,9 @@ final class Machine {
         took.add(r.name + "=" + Stats.csv(result.ms));
         if (result.failure != null) {
             tell(r, "fails: " + result.failure, r.rounds <= 2);
-        } else if (judged && result.ms > SLOW_MS) {
+        } else if (tooSlow) {
             tell(r, "took " + Math.round(result.ms) + " ms", true);
-        } else if (judged && Arrays.stream(result.cells).allMatch(Objects::isNull)) {
+        } else if (r.rounds == 2 && result.cells[0] == null) {
             tell(r, "is not given by this system", r.wmi);
         }
         return result.cells;
@@ -206,7 +219,74 @@ final class Machine {
         LongSummaryStatistics s = LongStream.of(hz).filter(f -> f > 0).summaryStatistics();
         boolean given = s.getCount() > 0;
         return new Object[]{given ? Math.round(s.getAverage() / 1e6) : null, given ? Math.round(s.getMax() / 1e6) : null,
-                maxHz != null && maxHz > 0 ? Math.round(maxHz / 1e6) : null};
+                mhz(maxHz), null};
+    }
+
+    private static Long mhz(Long hz) {
+        return hz != null && hz > 0 ? Math.round(hz / 1e6) : null;
+    }
+
+    /**
+     * Windows' clock since the last reading. OSHI's own is the speed that Windows asks for, which a processor that sets its
+     * clock by itself need not have, and the nominal one where that is not known either. "% Processor Performance" is the
+     * speed that was had, turbo too: an average counter, its growth over that of its base is the per cent of the nominal clock.
+     */
+    static final class WindowsClock {
+        enum Counter implements PdhCounterWildcardProperty {
+            INSTANCES("*,*"), // by OSHI's rule the first one chooses the processors
+            DONE("% Processor Performance"), BASE("% Processor Performance_Base"), ASKED("% of Maximum Frequency");
+
+            private final String counter;
+
+            Counter(String counter) {
+                this.counter = counter;
+            }
+
+            @Override
+            public String getCounter() {
+                return counter;
+            }
+        }
+
+        private Map<String, long[]> before = Map.of();
+
+        /** By processor: DONE, BASE, ASKED; the whole ones' sums ("0,_Total") left out. */
+        static Map<String, long[]> query() {
+            var found = PerfCounterWildcardQuery.queryInstancesAndValuesFromPDH(Counter.class, "Processor Information");
+            Map<String, long[]> out = new HashMap<>();
+            if (found.getB().size() == 3) { // else Windows gave no values this time
+                for (int i = 0; i < found.getA().size(); i++) {
+                    if (!found.getA().get(i).contains("_Total")) {
+                        out.put(found.getA().get(i), new long[]{found.getB().get(Counter.DONE).get(i),
+                                found.getB().get(Counter.BASE).get(i), found.getB().get(Counter.ASKED).get(i)});
+                    }
+                }
+            }
+            return out;
+        }
+
+        Object[] next(Map<String, long[]> now, long nominalHz) {
+            DoubleSummaryStatistics had = new DoubleSummaryStatistics();
+            LongSummaryStatistics asked = new LongSummaryStatistics();
+            now.forEach((processor, n) -> {
+                long[] b = before.get(processor);
+                if (b != null && b[0] >= 0 && n[0] >= 0 && b[1] >= 0 && n[1] >= 0) { // below 0: an error's code
+                    long base = n[1] - b[1];
+                    double percent = (double) (n[0] - b[0]) / (base < 0 ? base + (1L << 32) : base); // it has 32 bits
+                    if (percent >= 1 && percent <= 1000) { // a processor that slept all the time has no growth
+                        had.accept(percent);
+                    }
+                }
+                if (n[2] > 0 && n[2] <= 100) {
+                    asked.accept(n[2]);
+                }
+            });
+            before = now;
+            boolean given = had.getCount() > 0 && nominalHz > 0;
+            return new Object[]{given ? Math.round(had.getAverage() * nominalHz / 1e8) : null,
+                    given ? Math.round(had.getMax() * nominalHz / 1e8) : null, mhz(nominalHz),
+                    asked.getCount() > 0 ? asked.getAverage() : null};
+        }
     }
 
     /** OSHI gives 0 for a temperature that it does not know. */
@@ -325,6 +405,10 @@ final class Machine {
 
         Object[] next(long[] ticksNow, Long gameNow, Long ownNow) {
             Object[] out = new Object[2];
+            if (LongStream.of(ticksNow).allMatch(t -> t == 0)) { // how OSHI says that it could not read them
+                ticks = null;
+                return out;
+            }
             if (ticks != null) {
                 long all = 0;
                 for (int i = 0; i < ticksNow.length; i++) {

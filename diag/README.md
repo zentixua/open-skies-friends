@@ -32,7 +32,7 @@ means all of it has arrived. **All times are UTC milliseconds of the computer th
 | `gpu.csv` | NVIDIA, each second: load, video memory, clocks (MHz), temperature, power (W), state; from `nvidia-smi`, without it from the driver's library (NVML, as in Flatpak) in a process of its own |
 | `amdgpu.csv` | AMD on Linux, each second, in the driver's units (bytes, Hz, 0.001 °C, µW) |
 | `intelgpu.csv` | Intel on Linux, each second: actual, requested and highest frequency; `idle_ms`, a counter: 1 - its growth / the time between rows is the load |
-| `machine.csv` | client and server, every 10 s, empty where the system does not tell: `power`, `mains` or `battery`, and `charge_percent`; the processor's present clock, `clock_mean_mhz` of all cores and `clock_top_mhz` of the fastest, against its maximum `clock_max_mhz`; `temperature_c`; `load_percent` of the whole processor and `others_percent`, the part of all processes but the game and the companion, as one sum; `took_ms`: what each reading took, in the companion's own threads. See "Battery or a slowed processor" |
+| `machine.csv` | client and server, every 10 s, empty where the system does not tell: `power`, `mains` or `battery`, and `charge_percent`; the processor's present clock, `clock_mean_mhz` of all cores and `clock_top_mhz` of the fastest, against its maximum `clock_max_mhz`; `clock_asked_percent`, Windows only; `temperature_c`; `load_percent` of the whole processor and `others_percent`, the part of all processes but the game and the companion, as one sum; `took_ms`: what each reading took, in the companion's own threads. See "Battery or a slowed processor" |
 | `ticks.csv` | server, also the one inside a client: ticks, tick time p50, p95, max, the longest gap between tick starts, players, chunks; per dimension mean/longest tick; `own_max_ms`; `dropped_items`; `own_parts_max/cpu_ms` as in `frames.csv` |
 | `players.csv` | server, each second and player: place, view, ping, game mode, vehicle |
 | `world.csv` | server, every 10 s and dimension: chunks, ticking block entities, time, weather, entities by type, the ten densest chunks `x:z=count` |
@@ -71,13 +71,15 @@ tail -3 $C/clock.csv                                                            
 `machine.csv` beside `gpu.csv` (`power.draw`) tells it: `battery`, or a clock far below its usual one while `load_percent` is high. A low clock
 with little load is only a processor at rest.
 
-- **Windows**, by OSHI: the clock is counted in per cent of the nominal one, so turbo is not seen and `clock_max_mhz` is the nominal clock. The temperature is
-  Open Hardware Monitor's if that runs, else the board's first thermal zone, which most computers give to administrators only. `power` is the
-  battery's word: empty on a computer without one.
+- **Windows**: the clock is the average since the row before, from the counter `% Processor Performance`, turbo included; `clock_max_mhz` is the nominal one,
+  so the clock may stand above it. `clock_asked_percent` is the part of the nominal clock that Windows asks for: under 100 Windows holds the processor
+  back (its power plan), 100 beside a low clock points to the processor itself (heat, its power limit). The temperature is Open Hardware Monitor's if that
+  runs, else the board's first thermal zone, which most computers give to administrators only. `power` is the word of the first battery: empty on a
+  computer without one, or while a second battery works in its place.
 - **Linux**: clock and load by OSHI; power source, temperature and maximum from the driver's files, as OSHI there takes a wireless
   mouse for the computer's battery, never tells of mains and gives any sensor's temperature for the processor's.
-- A reading that takes over 1.5 s (the temperature at its first time, the others at their second: the first one also loads OSHI) is left out for the run, and so is a temperature that is not
-  given: `session.log` says it. One that stands later leaves its cells empty until it answers.
+- A reading that is slow is left out for the run, and `session.log` says it: the temperature when its first time takes over 1.5 s or gives nothing, the others
+  when their second to fourth times all do (the first one also loads OSHI). One that stands later leaves its cells empty until it answers.
 
 ## Work on it
 
