@@ -4,6 +4,6 @@ side = "both"
 pin = true
 
 [download]
-url = "https://raw.githubusercontent.com/zentixua/open-skies-friends/59f6bd253cdd0faa2df5c40188d047f6822dca2b/jars/almighty-1.0.0-alpha.6%2B1.21.1-neoforge.jar"
+url = "https://raw.githubusercontent.com/zentixua/open-skies-friends/f88e0a7780296b6c6b8ce2a00f0375bd74ff121b/jars/almighty-1.0.0-alpha.6%2B1.21.1-neoforge.jar"
 hash-format = "sha256"
-hash = "ac83c12526b6121f45c7ac362ccc1f1c67685b99a2ec21c0c1016a04b786e518"
+hash = "52d4b212dc501bcd1912b03b1246a27e046b23963dc8eae0a06bb96a780b66dc"
