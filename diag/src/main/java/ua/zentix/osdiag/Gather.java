@@ -14,7 +14,7 @@ import java.util.stream.Stream;
 /**
  * The companion's part that writes: copies what the game leaves outside the session's folder into it, cleaned, while
  * the game runs. The logs, the GC log, settings of the listed mods at the start and at each change, the graphics
- * card's own numbers, and the crash files at the end.
+ * card's and the computer's own numbers, and the crash files at the end.
  */
 final class Gather {
     private static final long SETTINGS_EVERY_MS = 10_000;
@@ -38,12 +38,14 @@ final class Gather {
     private long nextSettings;
     /** null on a server: it draws nothing. */
     private final Cards cards;
+    private final Machine machine;
 
-    Gather(Path gameDir, Path dir, boolean server) {
+    Gather(Path gameDir, Path dir, boolean server, ProcessHandle game) {
         this.gameDir = gameDir;
         this.dir = dir;
         tails = tails(gameDir, dir);
         cards = server ? null : new Cards(dir);
+        machine = new Machine(dir, game);
     }
 
     void tick() {
@@ -56,6 +58,7 @@ final class Gather {
         if (cards != null) {
             guarded("graphics card", cards::tick);
         }
+        guarded("machine.csv", machine::tick);
     }
 
     /** The game is gone: the last lines, the crash files, how it ended. */
@@ -64,6 +67,7 @@ final class Gather {
             cards.close();
         }
         tick();
+        machine.close();
         closeLate(gameDir, dir);
     }
 

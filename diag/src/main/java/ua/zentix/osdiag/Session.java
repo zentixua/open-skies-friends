@@ -132,7 +132,7 @@ final class Session {
             Files.copy(modJar, jar);
         }
         ProcessBuilder pb = new ProcessBuilder(java, "-Xmx96m", "-XX:+UseSerialGC", "-XX:TieredStopAtLevel=1", "-cp",
-                (Files.isDirectory(modJar) ? modJar : jar).toAbsolutePath() + jna(), Companion.class.getName(),
+                (Files.isDirectory(modJar) ? modJar : jar).toAbsolutePath() + libraries(), Companion.class.getName(),
                 gameDir.toAbsolutePath().toString(), dir.getFileName().toString());
         File log = gameDir.resolve(Companion.BASE).resolve("upload.log").toFile();
         if (log.length() > 1 << 20) {
@@ -146,17 +146,28 @@ final class Session {
         return p;
     }
 
-    /** JNA out of the game's own libraries, for Nvml: ":<its jar>", nothing when it is not found. */
-    private static String jna() {
-        List<String> places = new ArrayList<>(List.of(System.getProperty("java.class.path", "").split(File.pathSeparator)));
-        try {
-            Class<?> c = Class.forName("com.sun.jna.Native", false, Session.class.getClassLoader());
-            places.addFirst(Path.of(c.getProtectionDomain().getCodeSource().getLocation().toURI()).toString());
-        } catch (ReflectiveOperationException | URISyntaxException | RuntimeException | LinkageError e) {
-            // the class path tells it as well
-        }
-        return places.stream().filter(p -> p.endsWith(".jar") && Files.isRegularFile(Path.of(p))
-                && Path.of(p).getFileName().toString().matches("jna-\\d.*")).findFirst().map(p -> File.pathSeparator + p).orElse("");
+    /** A class of each library the companion takes from the game, and its jar's name: JNA for Nvml, OSHI with what it needs for Machine. */
+    private static final Map<String, String> LIBRARIES = Map.of("com.sun.jna.Native", "jna-\\d.*",
+            "com.sun.jna.platform.win32.Kernel32", "jna-platform-\\d.*", "oshi.SystemInfo", "oshi-core-\\d.*",
+            "org.slf4j.LoggerFactory", "slf4j-api-\\d.*");
+
+    /** Their jars as the end of a class path, ":<jar>:<jar>"; one that is not found is left out. */
+    private static String libraries() {
+        StringBuilder out = new StringBuilder();
+        LIBRARIES.forEach((type, name) -> {
+            // a dedicated server's launcher names them in a property of its own
+            List<String> places = new ArrayList<>(List.of((System.getProperty("java.class.path", "") + File.pathSeparator
+                    + System.getProperty("legacyClassPath", "")).split(File.pathSeparator)));
+            try {
+                Class<?> c = Class.forName(type, false, Session.class.getClassLoader());
+                places.addFirst(Path.of(c.getProtectionDomain().getCodeSource().getLocation().toURI()).toString());
+            } catch (ReflectiveOperationException | URISyntaxException | RuntimeException | LinkageError e) {
+                // the class path tells it as well
+            }
+            places.stream().filter(p -> p.endsWith(".jar") && Files.isRegularFile(Path.of(p))
+                    && Path.of(p).getFileName().toString().matches(name)).findFirst().ifPresent(p -> out.append(File.pathSeparator).append(Path.of(p).toAbsolutePath()));
+        });
+        return out.toString();
     }
 
     Path dir() {

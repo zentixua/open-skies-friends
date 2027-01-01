@@ -8,8 +8,8 @@ Between the mod and the receiver stands a proxy that can go away or cut connecti
 at the receiver during the game; a receiver that is away and cut uploads lose nothing; after kill -9 of the client all of
 it arrives without another start; a relaunch at once does not stop the first session's sending; a zip of version 1.0.2 is
 taken; chat, addresses and the home folder's name are nowhere in what arrived; the card's numbers without nvidia-smi, with
-a crash in the driver's library, and the reason where there are none; a frame, a tick and a server's stop that hang leave
-stacks that name the worker they wait for; a companion that ends in the middle of the last JFR chunk, and a server killed
+a crash in the driver's library, and the reason where there are none; the processor's clock and load; a frame, a tick and
+a server's stop that hang leave stacks that name the worker they wait for; a companion that ends in the middle of the last JFR chunk, and a server killed
 together with its companion, leave nothing behind after the next start; each sound has its gain at the card; what each
 part of the mod costs and how much it writes.
 """
@@ -336,6 +336,11 @@ def main():
         with open(os.path.join(there, "end.txt")) as f:
             check("killed" in f.read(), "end.txt says killed")
 
+        for name, folder in (("client", there), ("server", of_server)):
+            machine = rows(folder, "machine.csv")[2:]
+            check(len(machine) > 5 and all(r["clock_mean_mhz"] and r["load_percent"] and r["others_percent"] for r in machine),
+                  f"{name}: the processor's clock and load every 10 s ({len(machine)} rows)")
+            print("      " + machine[-1]["took_ms"])
         marks = text(there, "session.log")
         check("no gpu.csv: nvidia-smi: Cannot run" in marks and "; NVML: " in marks, "session.log says why there is no gpu.csv")
         check(re.search(r"intelgpu\.csv|/sys/class/drm", marks), "and what Linux offers of the card")
