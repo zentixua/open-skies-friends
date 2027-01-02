@@ -11,7 +11,7 @@ here is deleted.
 - `incoming-`, `zentix_explosions-` and `zentix_fires-4.0.0-dev+d990a04988.jar`: Incoming 4.0.0 before its release and the
   explosions and fires mods over the same libraries, built from incoming `main` d990a049. All three come from one commit.
   Pinned in the pack: the automatic update must not bring Incoming 3.15.2 back. When 4.0.0 is out, `incoming.pw.toml`
-  goes to the release file without the pin.
+  goes to the release file without the pin, and the other two are rebuilt from the release's commit in the same PR.
   sha256 `ee5e34e258599234ec2868ae515bb5ee81afcf776d9be406a3cfa31cacd0e34c` incoming-4.0.0-dev+d990a04988.jar
   sha256 `76fdb01f0e87cb7cd8006e35576513ff59798d480af7689996c1fc7e13be0233` zentix_explosions-4.0.0-dev+d990a04988.jar
   sha256 `b33c48efc6026626a4a0c4970716553cbac0556f6d74a95c338ae5ccb3e78572` zentix_fires-4.0.0-dev+d990a04988.jar

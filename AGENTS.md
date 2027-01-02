@@ -11,9 +11,10 @@ This repository, `zentixua/open-skies-friends`, is the friends' pack and the hom
 (`.claude/rules/team.md`, `docs/team/`); `zentixua/open-skies` is the public Open Skies pack (English, a template for
 other pack makers).
 
-**Public upstream: on** (Artem, 26.11.2026): the friends' pack is the public pack plus our extras (Almighty and ServerCore
-on the server, TrueUUID and LAN Server Properties for logins, Flashback with Sinytra Connector, Essential, Vista with
-Moonlight and Iris Bonk, BSL and Solas shaderpacks). Remote: `git remote add upstream
+**Public upstream: on** (Artem, 26.11.2026): the friends' pack is the public pack plus our extras (Almighty, MapSyncer,
+Open Skies Diagnostics, Zentix Explosions and Zentix Fires; ServerCore, MixAuth and Neo-Ledger on the server; TrueUUID and
+LAN Server Properties for logins; Flashback with Sinytra Connector, Essential, Vista with Moonlight and Iris Bonk; BSL and
+Solas shaderpacks). Remote: `git remote add upstream
 https://github.com/zentixua/open-skies.git`. Public changes come by PR merging `upstream/main`: keep this repository's
 README, AGENTS.md, CI and tools, version line and friends-only mods and configs; take new public mods (with their keys
 in `keybindings.txt` and a README row) and public removals of public mods, never a removal of ours. A shared `.pw.toml`
@@ -39,10 +40,10 @@ Modrinth mod that is not pinned, the public ones included.
   `diag/` byte for byte (`cd diag && ./gradlew build`). Its uploads land on netcup (`diag-receiver.service`, port 25580,
   inbox `~/diag-inbox/`).
 - **Updates are automatic** (`.github/workflows/update.yml`, `tools/update_pack.py`): every 3 hours it picks up new
-  releases of unpinned GitHub-release mods (Incoming), weekly (Monday 02:41 UTC) all Modrinth mods, as a new patch version with a
+  releases of unpinned GitHub-release mods (Incoming once 4.0.0 is out; none while it is a pinned test jar), weekly (Monday 02:41 UTC) all Modrinth mods, as a new patch version with a
   generated README row and English notes. build.yml checks it on branch `pack-update`, then pushes that commit to
   `main` and releases it; no PR or review round (there is no authored code). A failed update opens the issue
-  "Automatic pack update failed". Do not open pack PRs for a mod release; to get one in at once, run `update`
+  "Automatic pack update failed". Do not open pack PRs for an unpinned mod's release; to get one in at once, run `update`
   manually. Pinned mods (`pin = true`) stay out: Voxy and Roxy (below); Create, Sable, Create Aeronautics and Immersive Aircraft,
   which Incoming's and Almighty's GameTests pin (update them by hand in a PR together with the mods' dev pins); Almighty,
   whose pre-releases `releases/latest` does not see; MapSyncer, kept on its tested beta; and
@@ -116,7 +117,9 @@ cd pack && packwiz mr export              # .mrpack: one-time installation witho
 python3 tools/prism_instance.py           # dist/Open-Skies.zip: new auto-updating instance
 ```
 
-A new Incoming release reaches the pack by itself within 3 hours (`update`); to start it now, dispatch the
+The release of Incoming 4.0.0 comes in by a PR: `incoming.pw.toml` goes from the pinned test jar to the release file, without
+the pin (`jars/README.md`), and the jars of Zentix Explosions and Zentix Fires are rebuilt from the release's commit in the same PR.
+Later releases reach the pack by themselves within 3 hours (`update`); to start it now, dispatch the
 `update.yml` workflow on `main` (`gh api -X POST repos/zentixua/open-skies-friends/actions/workflows/update.yml/dispatches
 -f ref=main`).
 
