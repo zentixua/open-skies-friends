@@ -118,7 +118,8 @@ python3 tools/prism_instance.py           # dist/Open-Skies.zip: new auto-updati
 ```
 
 The release of Incoming 4.0.0 comes in by a PR: `incoming.pw.toml` goes from the pinned test jar to the release file, without
-the pin (`jars/README.md`). Later releases reach the pack by themselves within 3 hours (`update`); to start it now, dispatch the
+the pin (`jars/README.md`), and the jars of Zentix Explosions and Zentix Fires are rebuilt from the release's commit in the same PR.
+Later releases reach the pack by themselves within 3 hours (`update`); to start it now, dispatch the
 `update.yml` workflow on `main` (`gh api -X POST repos/zentixua/open-skies-friends/actions/workflows/update.yml/dispatches
 -f ref=main`).
 
